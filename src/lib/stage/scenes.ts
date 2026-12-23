@@ -31,7 +31,7 @@ type Scene = {
 };
 
 const scenes = {
-  hero: { azimuth: 32, elevation: 11, distance: 11, target: [0, 0.1, 0.7], shift: 0.2, fog: 0.95, filters: 1, spread: 0, from: "#d6d7d8", to: "#9fa3a6", mist: "#e6e7e8", text: "dark" },
+  hero: { azimuth: 17, elevation: 5, distance: 20.5, target: [0, 2.75, -0.8], shift: 0.2, fog: 0.4, filters: 0, spread: 0, from: "#d6d7d8", to: "#9fa3a6", mist: "#e6e7e8", text: "dark" },
   about: { azimuth: -42, elevation: 20, distance: 8, target: [0, 0.1, 0.5], shift: -0.215, fog: 0.4, filters: 0, spread: 0, from: "#c6c8ca", to: "#8d9295", mist: "#dcdedf", text: "dark" },
   "project-1": { azimuth: -168, elevation: 6, distance: 7.8, target: [-0.1, -0.05, -0.5], shift: 0.215, fog: 0.16, filters: 0, spread: 0, from: "#1b1c1e", to: "#3a3d40", mist: "#7f8386", text: "light" },
   "project-2": { azimuth: -173, elevation: 3, distance: 7.4, target: [-0.1, -0.05, -0.5], shift: -0.18, fog: 0.16, filters: 0, spread: 0, from: "#161719", to: "#46494c", mist: "#83878a", text: "light" },

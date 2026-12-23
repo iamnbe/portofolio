@@ -1,10 +1,19 @@
 import * as THREE from "three";
+import { buildCharacter } from "./character";
 import * as tex from "./textures";
 
 export type Filter = { group: THREE.Group; set: (visible: number) => void };
 /** Layar belakang kamera. `show(1.5)` berarti setengah jalan dari gambar kedua ke gambar ketiga. */
 export type Screen = { show: (position: number) => void; corners: THREE.Vector3[] };
-export type CameraModel = { scene: THREE.Scene; ring: THREE.Group; shutter: THREE.Mesh; filters: Filter[]; screen: Screen };
+export type CameraModel = {
+  scene: THREE.Scene;
+  /** Karakter di halaman pembuka. `leave` 0 sampai 1 mengikuti perpindahan ke bagian kedua. */
+  act: (time: number, leave: number, lookX: number, lookY: number) => void;
+  ring: THREE.Group;
+  shutter: THREE.Mesh;
+  filters: Filter[];
+  screen: Screen;
+};
 
 export const SCREEN_ASPECT = 2.08 / 1.18;
 
@@ -81,7 +90,7 @@ export function buildCamera(renderer: THREE.WebGLRenderer, font: string, screens
   const black = metal(0x131214, 0.5, 0.38);
   const dark = metal(0x050506, 0.2, 0.6);
 
-  const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0, parent: THREE.Object3D = camera) => {
+  const add = <M extends THREE.Material>(geometry: THREE.BufferGeometry, material: M, x = 0, y = 0, z = 0, parent: THREE.Object3D = camera) => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
     parent.add(mesh);
@@ -201,9 +210,22 @@ export function buildCamera(renderer: THREE.WebGLRenderer, font: string, screens
   button(1.12, -0.52, 0.09, silver);
   button(1.46, -0.52, 0.09, silver);
 
-  add(new THREE.PlaneGeometry(8, 4.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex.softShadow(), transparent: true, depthWrite: false }), 0, -1.02, 0.3, scene);
+  const shadow = add(new THREE.PlaneGeometry(8, 4.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex.softShadow(), transparent: true, depthWrite: false }), 0, -1.02, 0.3, scene);
 
-  return { scene, ring, shutter, screen, filters: [0x9a9ea1, 0x5f8a7c, 0x54788f].map((color, i) => buildFilter(scene, color, i)) };
+  const character = buildCharacter();
+  scene.add(character.group);
+  camera.add(character.flash);
+  const act: CameraModel["act"] = (time, leave, lookX, lookY) => {
+    const { press, bob, gulp } = character.update(time, leave, lookX, lookY);
+    shutter.position.y = 1.04 - press * 0.06;
+    character.group.position.y += bob;
+    // Kamera ikut bernapas bersama pemegangnya, lalu membal sekali setelah menelannya.
+    camera.position.y = bob;
+    camera.scale.set(1 + gulp * 0.1, 1 - gulp * 0.08, 1 + gulp * 0.1);
+    shadow.material.opacity = Math.max(0, leave * 2 - 1);
+  };
+
+  return { scene, act, ring, shutter, screen, filters: [0x9a9ea1, 0x5f8a7c, 0x54788f].map((color, i) => buildFilter(scene, color, i)) };
 }
 
 /** Filter lensa: bingkai, kaca, dan lapisan yang mewarnai apa pun di belakangnya. */

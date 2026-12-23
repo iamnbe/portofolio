@@ -29,6 +29,8 @@ const random = (min: number, max: number) => min + Math.random() * (max - min);
 
 /** Kecepatan luncuran antarperhentian. Angka lebih kecil berarti lebih lambat dan lembut. */
 const GLIDE = 5.6;
+/** Lebih pelan di antara halaman pembuka dan bagian kedua, supaya karakternya sempat terlihat masuk ke kamera. */
+const OPENING = 0.62;
 
 /**
  * Menghidupkan kanvas 3D dan panel teks. Semua yang tampil menempel di layar, jadi posisi scroll
@@ -142,7 +144,7 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
     if (next === index) return;
     index = next;
     // Perjalanan jauh, misalnya dari menu Contact, dibuat sedikit lebih pelan.
-    glide = GLIDE / (1 + 0.05 * Math.max(0, Math.abs(next - current) - 1));
+    glide = (Math.min(next, current) < 0.5 && Math.max(next, current) < 1.5 ? OPENING : 1) * GLIDE / (1 + 0.05 * Math.max(0, Math.abs(next - current) - 1));
   }
   function go(step: Step) {
     if (!sections.length) return false;
@@ -184,7 +186,8 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
 
     const viewHeight = mobile ? height * 0.58 : height;
     const aspect = width / viewHeight;
-    const reach = distance * Math.max(1, (mobile ? 1.18 : 1.6) / aspect);
+    // Di HP, karakter di halaman pembuka dibuat sedikit lebih besar karena bentuknya tegak.
+    const reach = distance * Math.max(1, (mobile ? 1.18 - 0.24 * clamp(1 - position) : 1.6) / aspect);
     const a = THREE.MathUtils.degToRad(azimuth);
     const e = THREE.MathUtils.degToRad(elevation);
     camera.position.set(tx + Math.sin(a) * Math.cos(e) * reach, ty + Math.sin(e) * reach, tz + Math.cos(a) * Math.cos(e) * reach);
@@ -192,6 +195,7 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
     camera.lookAt(tx, ty, tz);
     camera.setViewOffset(width, viewHeight, -shift * width * (mobile ? 0.24 : 1), 0, width, height);
 
+    model.act(reduced ? 0 : performance.now() / 1000 - mountedAt / 1000, clamp(position), look.x, look.y);
     model.ring.rotation.z = ringAngle;
     model.screen.show(position - firstProject);
     model.filters.forEach(({ group, set }, n) => {
@@ -244,7 +248,16 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
   };
 
   const on = { passive: true };
-  addEventListener("pointermove", (e) => void (e.pointerType === "mouse" && userRub(e.clientX, e.clientY)), on);
+  /** Arah tatapan karakter, mengikuti kursor atau jari. */
+  const look = { x: 0, y: 0 };
+  const lookAt = (x: number, y: number) => {
+    look.x = clamp((x / width - (mobile ? 0.5 : 0.7)) * 2, -1, 1);
+    look.y = clamp((y / height - 0.35) * 2, -1, 1);
+  };
+  addEventListener("pointermove", (e) => {
+    lookAt(e.clientX, e.clientY);
+    if (e.pointerType === "mouse") userRub(e.clientX, e.clientY);
+  }, on);
   addEventListener("touchstart", (e) => { last = null; userRub(e.touches[0].clientX, e.touches[0].clientY); }, on);
   addEventListener("touchmove", (e) => userRub(e.touches[0].clientX, e.touches[0].clientY), on);
   root.addEventListener("pointerleave", () => void (last = null), on);
@@ -327,7 +340,8 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
       panelsAt = lagged;
       movePanels(lagged);
     }
-    if (current !== drawn) {
+    // Selama karakternya terlihat, adegan digambar terus karena ia bergerak.
+    if (current !== drawn || (current < 1 && !reduced)) {
       drawn = current;
       drawScene(current);
       dirty = true;
