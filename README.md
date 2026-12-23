@@ -19,7 +19,9 @@ Buka http://localhost:3000.
 - Tangkapan layar proyek: `public/projects/<slug>/`, lalu daftarkan di `shots`
 - Foto galeri: `public/gallery/`, lalu daftarkan di `gallery.photos`
 - CV: taruh PDF di `public/`, lalu isi `contact.cv`
-- Sudut pandang, warna, dan embun tiap bagian: `src/lib/stage/scenes.ts`
+- Proyek yang tampil di layar kamera: `film.projects` di `src/content/site.ts`
+- Gerakan kamera 3D: `src/lib/stage/engine.ts`
+- Karakter 3D: `src/lib/stage/character.ts`
 - Gambar saat link dibagikan: `public/og.jpg`
 - Gambar diam sebelum 3D muncul: `public/poster.webp` dan `public/poster-hp.webp`
 
@@ -27,3 +29,5 @@ Buka http://localhost:3000.
 
 Di perangkat tanpa kartu grafis, 3D tidak dimuat dan gambar diamnya yang tampil.
 Untuk memaksa 3D tetap jalan saat menguji, buka http://localhost:3000/?3d=force.
+
+Versi sebelumnya (tampilan abu-abu dengan embun) tersimpan di branch `versi-embun`.

@@ -2,15 +2,16 @@ import * as THREE from "three";
 import { paint } from "./textures";
 
 /**
- * Karakter kartun yang memegang kamera di halaman pembuka. Semua bentuknya dihitung
- * di browser, tanpa file model atau foto. Saat halaman digulir ia tersedot masuk ke kamera,
- * dan melompat keluar lagi saat kembali ke atas.
+ * Karakter kartun yang memegang kamera di adegan pembuka dan penutup. Semua bentuknya
+ * dihitung di browser, tanpa file model atau foto.
  */
 export type Character = {
   group: THREE.Group;
+  /** Dipisah supaya bisa disembunyikan saat ia dilihat dari belakang. */
+  arms: THREE.Group;
   flash: THREE.Mesh;
-  /** `leave` 0 berarti utuh, 1 berarti sudah di dalam kamera. `lookX` dan `lookY` -1 sampai 1. */
-  update: (time: number, leave: number, lookX: number, lookY: number) => { press: number; bob: number; gulp: number };
+  /** `lookX` dan `lookY` -1 sampai 1, arah tatapannya. */
+  update: (time: number, lookX: number, lookY: number) => { press: number; bob: number };
 };
 
 const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n));
@@ -181,19 +182,21 @@ export function buildCharacter(): Character {
     ball(group, ink, v(side * 0.82, -4.4, BACK + 0.3), 0.52, 0.32, 0.86);
   }
 
+  const arms = new THREE.Group();
+  group.add(arms);
   /* ---------- Lengan dan tangan yang memegang badan kamera ---------- */
 
   for (const side of [1, -1]) {
     const s = (x: number, y: number, z: number) => v(x * side, y, z);
-    add(group, limb([s(1.45, 1.15, -1.95), s(2.4, 0.35, -1.95), s(2.95, -0.85, -1.45), s(2.62, -0.75, -0.62)], 0.66, 0.46), suit);
-    ball(group, suit, s(1.5, 1.05, -1.95), 0.68, 0.66, 0.62);
-    const cuff = add(group, new THREE.CylinderGeometry(0.4, 0.42, 0.26, 32), cloth, s(2.55, -0.62, -0.42));
+    add(arms, limb([s(1.45, 1.15, -1.95), s(2.4, 0.35, -1.95), s(2.95, -0.85, -1.45), s(2.62, -0.75, -0.62)], 0.66, 0.46), suit);
+    ball(arms, suit, s(1.5, 1.05, -1.95), 0.68, 0.66, 0.62);
+    const cuff = add(arms, new THREE.CylinderGeometry(0.4, 0.42, 0.26, 32), cloth, s(2.55, -0.62, -0.42));
     cuff.rotation.set(0.95, 0, side * 0.35);
-    ball(group, skin, s(2.24, side > 0 ? -0.02 : -0.16, -0.02), 0.36, 0.56, 0.44);
+    ball(arms, skin, s(2.24, side > 0 ? -0.02 : -0.16, -0.02), 0.36, 0.56, 0.44);
     const heights = side > 0 ? [0.2, -0.12, -0.42] : [0.28, -0.02, -0.31, -0.59];
-    heights.forEach((y, i) => add(group, limb([s(2.3, y - 0.02, 0.1), s(2.2, y, 0.52), s(1.88, y, 0.68), s(1.56 + i * 0.05, y, 0.66)], 0.18, 0.15), skin));
+    heights.forEach((y, i) => add(arms, limb([s(2.3, y - 0.02, 0.1), s(2.2, y, 0.52), s(1.88, y, 0.68), s(1.56 + i * 0.05, y, 0.66)], 0.18, 0.15), skin));
   }
-  const finger = add(group, limb([v(2.28, 0.2, 0.1), v(2.32, 0.72, 0.18), v(2.08, 1.12, 0.18), v(1.6, 1.24, 0.12)], 0.23, 0.17), skin);
+  const finger = add(arms, limb([v(2.28, 0.2, 0.1), v(2.32, 0.72, 0.18), v(2.08, 1.12, 0.18), v(1.6, 1.24, 0.12)], 0.23, 0.17), skin);
 
   /* ---------- Kepala ---------- */
 
@@ -237,7 +240,7 @@ export function buildCharacter(): Character {
     return { eye, home, open, shut, lid, brow };
   });
 
-  /* Mulut: senyum terbuka, dan bulat saat kaget */
+  /* Mulut: senyum terbuka */
   const half = (w: number, h: number) => {
     const s = new THREE.Shape();
     s.moveTo(-w, 0);
@@ -253,8 +256,6 @@ export function buildCharacter(): Character {
   const teeth = new THREE.Shape([v(-0.36, -0.035, 0), v(0, -0.06, 0), v(0.36, -0.035, 0), v(0.3, -0.13, 0), v(0, -0.17, 0), v(-0.3, -0.13, 0)].map((p) => new THREE.Vector2(p.x, p.y)));
   add(smile, new THREE.ShapeGeometry(teeth), new THREE.MeshBasicMaterial({ color: 0xf1f1ef }), v(0, 0, 0.055));
   head.add(smile);
-  const gasp = ball(head, inside, onFace(0.02, -1.0, -0.02), 0.2, 0.26, 0.08);
-  gasp.rotation.x = 0.45;
 
   /* Kilat lampu kamera */
   const flash = new THREE.Mesh(
@@ -271,57 +272,45 @@ export function buildCharacter(): Character {
 
   return {
     group,
+    arms,
     flash,
-    update(time, leave, lookX, lookY) {
+    update(time, lookX, lookY) {
       const dt = clamp(time - before, 0, 0.05);
       before = time;
-      const stay = 1 - smooth(0, 0.2, leave);
       const ease = 1 - Math.exp(-dt * 6);
       turn += (lookX * 0.42 - turn) * ease;
       nod += (lookY * 0.2 - nod) * ease;
 
       /* Sesekali memotret: jari turun, satu mata mengedip, lampu menyala sekejap. */
       const beat = (time + SNAP_EVERY - 2.4) % SNAP_EVERY;
-      const snapping = time > 2.4 ? stay : 0;
+      const snapping = time > 2.4 ? 1 : 0;
       const wink = snapping * smooth(0, 0.12, beat) * (1 - smooth(0.75, 0.95, beat));
       const press = snapping * smooth(0.18, 0.28, beat) * (1 - smooth(0.36, 0.5, beat));
       const spark = snapping * smooth(0.27, 0.31, beat) * (1 - smooth(0.33, 0.75, beat));
-
-      /* Tersedot ke kamera: mengecil, memanjang, dan berputar. */
-      const pull = smooth(0.1, 0.82, leave);
-      const size = Math.max(0.0001, 1 - pull);
-      const stretch = 1 + Math.sin(pull * Math.PI) * 0.55;
-      group.visible = leave < 0.82;
-      group.scale.set(size / Math.sqrt(stretch), size * stretch, size / Math.sqrt(stretch));
-      group.rotation.set(0, pull * 3.4, pull * pull * 1.5);
-      group.position.set(0, pull * 0.1, -pull * 0.2);
 
       const breath = Math.sin(time * 1.9);
       head.position.y = 4.45 + breath * 0.035;
       head.rotation.set(0.05 + nod + wink * 0.06, 0.14 + turn, -0.06 + Math.sin(time * 0.8) * 0.025 + wink * 0.1);
 
-      const shock = smooth(0.01, 0.12, leave);
       const blinkAt = time % 3.7;
-      const blink = blinkAt < 0.16 && !shock ? Math.abs(blinkAt / 0.08 - 1) : 1;
+      const blink = blinkAt < 0.16 ? Math.abs(blinkAt / 0.08 - 1) : 1;
       eyes.forEach(({ eye, home, open, shut, lid, brow }, i) => {
         const openness = Math.min(blink, i === 0 ? 1 - wink : 1);
         open.visible = lid.visible = openness > 0.2;
         shut.visible = !open.visible;
-        open.scale.set(1 + shock * 0.15, openness * (1 + shock * 0.2), 1);
+        open.scale.set(1, openness, 1);
         eye.position.set(home.x + turn * 0.22, home.y - nod * 0.35, home.z);
-        brow.position.y = shock * 0.2 + (i === 1 ? wink * 0.12 : wink * -0.06);
+        brow.position.y = i === 1 ? wink * 0.12 : wink * -0.06;
       });
-      smile.visible = shock < 0.5;
       smile.scale.set(1 + wink * 0.12, 1 + wink * 0.2, 1);
-      gasp.visible = !smile.visible;
       finger.position.y = -press * 0.05;
 
-      const burst = Math.max(spark * 0.9, Math.exp(-(((leave - 0.8) / 0.07) ** 2)) * 0.9);
+      const burst = spark * 0.9;
       flash.visible = burst > 0.01;
       flash.material.opacity = burst;
       flash.scale.setScalar(2.5 + burst * 3.5);
 
-      return { press, bob: breath * 0.03 * stay, gulp: Math.sin(smooth(0.72, 1, leave) * Math.PI) };
+      return { press, bob: breath * 0.03 };
     },
   };
 }

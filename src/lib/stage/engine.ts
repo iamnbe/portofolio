@@ -1,414 +1,424 @@
 import { gsap } from "gsap";
 import * as THREE from "three";
-import { createGlass, DROPS } from "./glass";
+import { filmSize, glideGoal, glideToScene, prefersStill, step, stopGlide } from "@/lib/scroll";
 import { buildCamera, SCREEN_ASPECT } from "./model";
-import { listenForSteps, type Step } from "./pager";
-import { frameOf, type SceneName } from "./scenes";
-import { blankScreen } from "./textures";
+import { listenForSteps } from "./pager";
+import { blankScreen, glassPane, paint, projectWall, softLight } from "./textures";
 
 export type Rect = { left: number; top: number; width: number; height: number };
-/** Gambar untuk layar kamera. Tanpa `src`, judulnya yang ditulis di layar. */
-export type ScreenSource = { title: string; note: string; src: string | null };
+/** Satu proyek di layar kamera: gambar utamanya dan gambar kecil yang melayang di sampingnya. */
+export type FilmProject = { title: string; note: string; cover: string | null; side: string[] };
+/** Wadah kanvas di film pembuka dan di bagian kontak. */
+export type Places = { film: HTMLElement; end: HTMLElement; flash: HTMLElement; onScene: (scene: number) => void };
 
 export type StageHandle = {
-  /** Menyambungkan 3D ke panel halaman utama yang sedang tampil. */
-  mount: () => void;
+  mount: (places: Places) => void;
   unmount: () => void;
-  /** Meluncur ke perhentian lain. Mengembalikan false kalau sudah di ujung. */
-  go: (step: Step) => boolean;
-  /** Langsung ke posisi scroll sekarang tanpa terbang melewati perhentian lain. */
-  jump: () => void;
-  setClear: (clear: boolean) => void;
   pressShutter: () => void;
   /** Letak layar kamera di jendela browser saat ini. */
   screenRect: () => Rect;
 };
 
 const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n));
-const random = (min: number, max: number) => min + Math.random() * (max - min);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const ease = (n: number) => {
+  const t = clamp(n);
+  return t * t * (3 - 2 * t);
+};
 
-/** Kecepatan luncuran antarperhentian. Angka lebih kecil berarti lebih lambat dan lembut. */
-const GLIDE = 5.6;
-/** Lebih pelan di antara halaman pembuka dan bagian kedua, supaya karakternya sempat terlihat masuk ke kamera. */
-const OPENING = 0.62;
+/** `shift` menggeser gambar ke kanan dan `lift` ke atas, sebagai bagian dari ukuran layar. */
+type Shot = { eye: number[]; at: number[]; shift: number; lift: number };
+type Shots = Record<"hero" | "lens" | "turn" | "behind" | "screen" | "end", Shot>;
+
+/** Sudut pandang tiap adegan. Karakter menghadap sumbu z positif, layar kamera menghadap sebaliknya. */
+const desktop: Shots = {
+  hero: { eye: [6.2, 4.4, 16], at: [0, 3, -1.2], shift: 0.15, lift: 0 },
+  lens: { eye: [0.3, 0.3, 4.6], at: [0, 0, 0], shift: 0, lift: 0 },
+  turn: { eye: [2.7, 2.5, -14.2], at: [-0.5, -0.15, -0.5], shift: 0.11, lift: 0 },
+  behind: { eye: [1.1, 1.3, -9.2], at: [-0.5, -0.15, -0.5], shift: 0.11, lift: 0 },
+  screen: { eye: [-0.42, -0.13, -2.35], at: [-0.42, -0.13, -0.5], shift: 0, lift: 0 },
+  end: { eye: [-9, 1.4, 29], at: [0, -0.2, 0], shift: 0.2, lift: 0 },
+};
+const phone: Shots = {
+  hero: { eye: [5, 4.4, 25.5], at: [0, 2.6, -1], shift: 0, lift: -0.02 },
+  lens: { eye: [0.2, 0.2, 5.6], at: [0, 0, 0], shift: 0, lift: 0 },
+  turn: { eye: [2.3, 2.1, -18.5], at: [-0.5, 0.1, -0.5], shift: 0, lift: 0.12 },
+  behind: { eye: [0.7, 0.9, -13.5], at: [-0.5, 0.1, -0.5], shift: 0, lift: 0.12 },
+  screen: { eye: [-0.42, -0.13, -2.6], at: [-0.42, -0.13, -0.5], shift: 0, lift: 0 },
+  end: { eye: [-8, 1.6, 44], at: [0, -0.4, 0], shift: 0, lift: 0.13 },
+};
+
+const load = (src: string) =>
+  new Promise<HTMLImageElement>((done) => {
+    const image = new Image();
+    image.onload = image.onerror = () => done(image);
+    image.src = src;
+  });
 
 /**
- * Menghidupkan kanvas 3D dan panel teks. Semua yang tampil menempel di layar, jadi posisi scroll
- * halaman cukup langsung dipindah ke perhentian tujuan, lalu 3D dan panel meluncur menyusul
- * dengan gerakan pegas. Mengembalikan null kalau WebGL tidak tersedia.
+ * Membuat adegan 3D di dalam `canvas`. Halaman utama memasang dan melepasnya lewat mount dan unmount,
+ * jadi 3D tidak dibuat ulang saat kembali dari halaman lain. Mengembalikan null kalau WebGL tidak tersedia.
  */
-export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]): StageHandle | null {
+export async function createStage(canvas: HTMLCanvasElement, film: FilmProject[], orbit: string[], onProgress: (part: number) => void): Promise<StageHandle | null> {
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   } catch {
     return null;
   }
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.92;
 
-  const root = document.documentElement;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let sections: HTMLElement[] = [];
-  let frames: number[][] = [];
-  let panels: { element: HTMLElement; side: number }[] = [];
-  let firstProject = 0;
+  const sources = [...new Set([...orbit, ...film.flatMap((p) => (p.cover ? [p.cover, ...p.side] : p.side))])];
+  let finished = 0;
+  const images = new Map<string, HTMLImageElement>();
+  await Promise.all([
+    document.fonts.ready,
+    ...sources.map(async (src) => {
+      images.set(src, await load(src));
+      onProgress(++finished / sources.length);
+    }),
+  ]);
 
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-  const font = getComputedStyle(root).getPropertyValue("--font-familjen") || "sans-serif";
-  const loader = new THREE.TextureLoader();
-  const pictures = screens.map(({ title, note, src }) => {
-    if (!src) return blankScreen(title, note, font);
-    const texture = loader.load(src, (t) => {
-      // Bagian bawah gambar dipotong sedikit supaya pas dengan bentuk layar.
-      const visible = t.image.width / t.image.height / SCREEN_ASPECT;
-      t.repeat.y = Math.min(1, visible);
-      t.offset.y = 1 - t.repeat.y;
-      // Dikirim ke kartu grafis sekarang, supaya tidak tersendat saat gambarnya pertama kali tampil.
-      renderer.initTexture(t);
-      drawn = -1;
-    });
+  const reduced = prefersStill();
+  const font = getComputedStyle(document.documentElement).getPropertyValue("--font-familjen") || "sans-serif";
+  const covers = film.map(({ title, note, cover }) => {
+    if (!cover) return blankScreen(title, note, font);
+    const image = images.get(cover)!;
+    const texture = new THREE.Texture(image);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 8;
+    texture.needsUpdate = true;
+    // Bagian bawah gambar dipotong sedikit supaya pas dengan bentuk layar.
+    texture.repeat.y = Math.min(1, image.naturalWidth / image.naturalHeight / SCREEN_ASPECT || 1);
+    texture.offset.y = 1 - texture.repeat.y;
     return texture;
   });
-  const model = buildCamera(renderer, font, pictures);
-  renderer.compile(model.scene, camera);
+  const orbitImages = orbit.map((src) => images.get(src)!);
+  const model = buildCamera(renderer, font, [...covers, projectWall(orbitImages)]);
+  const { scene, character, body, key } = model;
+  /** Adegan terakhir: layar kamera memenuhi halaman. */
+  const last = film.length + 1;
 
-  /* Kanvas usapan: putih berarti sudah bersih. */
-  const wipeCanvas = document.createElement("canvas");
-  const wipe = wipeCanvas.getContext("2d")!;
-  let wipeTexture = new THREE.CanvasTexture(wipeCanvas);
-  const glass = createGlass(renderer, wipeTexture);
-  const u = glass.uniforms;
+  /* ---------- Studio gelap ---------- */
 
+  // Cahaya sekitar dikecilkan, lalu garis tepi karakter diterangi dari belakang.
+  const dimmed = new Set<THREE.Material>();
+  scene.traverse((object) => {
+    const material = (object as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (!material || !("envMapIntensity" in material) || dimmed.has(material)) return;
+    dimmed.add(material);
+    material.envMapIntensity *= 0.36;
+    material.emissiveIntensity *= 0.35;
+  });
+  scene.background = paint(64, 512, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#08090a");
+    g.addColorStop(0.55, "#0f1214");
+    g.addColorStop(1, "#050506");
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+  });
+  const light = (color: number, x: number, y: number, z: number) => {
+    const lamp = new THREE.DirectionalLight(color, 0);
+    lamp.position.set(x, y, z);
+    scene.add(lamp);
+    return lamp;
+  };
+  const front = light(0xfff6ee, 5, 5, 11);
+  const rimBlue = light(0x8fc1dd, 8, 5, -7);
+  const rimWhite = light(0xf2f5f7, -8, 6, -6);
+  const back = light(0xaec6d4, -5, 6, -9);
+  const screenGlow = new THREE.PointLight(0xcfe4f0, 0, 14, 1.4);
+  screenGlow.position.set(-0.4, 0.2, -2.2);
+  scene.add(screenGlow);
+
+  const haze = new THREE.MeshBasicMaterial({ map: softLight("rgba(86,122,143,.55)"), transparent: true, depthWrite: false });
+  const glowPlane = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.renderOrder = -2;
+    scene.add(mesh);
+    return mesh;
+  };
+  const haloFront = glowPlane(new THREE.PlaneGeometry(34, 26), haze, 1, 3, -14);
+  const haloBack = glowPlane(new THREE.PlaneGeometry(40, 26).rotateY(Math.PI), haze, -3, 1, 15);
+  const floor = glowPlane(
+    new THREE.PlaneGeometry(26, 15).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: softLight("rgba(150,180,198,.6)"), transparent: true, depthWrite: false }),
+    0, -4.74, -1.6,
+  );
+
+  const specks = Float32Array.from({ length: 1080 }, (_, i) => (Math.random() - 0.5) * [26, 16, 22][i % 3] + [0, 3, -1][i % 3]);
+  const dust = new THREE.Points(
+    new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(specks, 3)),
+    new THREE.PointsMaterial({ color: 0xc6dae6, size: 0.045, transparent: true, opacity: 0.5, depthWrite: false }),
+  );
+  scene.add(dust);
+
+  /* ---------- Panel kaca berisi tampilan proyek ---------- */
+
+  const paneTextures = new Map<string, THREE.Texture>();
+  /** Lembar yang sedikit melengkung. */
+  const pane = (src: string, size: number, bend: number) => {
+    if (!paneTextures.has(src)) paneTextures.set(src, glassPane(images.get(src)!));
+    const geometry = new THREE.PlaneGeometry(size, size * 0.6, 14, 1);
+    const position = geometry.attributes.position;
+    for (let i = 0; i < position.count; i++) position.setZ(i, -(position.getX(i) ** 2) * bend);
+    return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: paneTextures.get(src), transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
+  };
+
+  const ring = new THREE.Group();
+  ring.position.set(0, 4.3, -1.7);
+  scene.add(ring);
+  const ringPanes = orbit.map((src, i) => {
+    const mesh = pane(src, 2.05 + (i % 3) * 0.28, 0.1);
+    ring.add(mesh);
+    return { mesh, angle: (i / orbit.length) * Math.PI * 2, y: [1.35, -0.2, -1.65][i % 3] + Math.sin(i * 7) * 0.3, radius: 4.5 + (i % 2) * 0.55 };
+  });
+
+  const beside = [[-2.25, 1.12, -1.5], [-2.45, -0.1, -2], [-2.1, -1.2, -1.7]];
+  const sidePanes = film.map(({ side }) =>
+    side.slice(0, beside.length).map((src, i) => {
+      const mesh = pane(src, 1.3, 0.05);
+      mesh.rotation.y = Math.PI;
+      scene.add(mesh);
+      return { mesh, home: beside[i] };
+    }),
+  );
+
+  /* ---------- Ukuran dan sudut pandang ---------- */
+
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 90);
+  const eye = new THREE.Vector3();
+  const target = new THREE.Vector3();
+  const mix = new THREE.Vector3();
+  let places: Places | null = null;
   let width = 0;
   let height = 0;
   let mobile = false;
-  /** Perhentian tujuan, posisi yang sedang tampil, dan kecepatannya. */
-  let index = 0;
-  let current = -1;
-  let velocity = 0;
-  let glide = GLIDE;
-  let lagged = 0;
-  let mountedAt = 0;
-  let drawn = -1;
-  let dirty = true;
-  let clear = false;
   let quality = 1;
+  let stale = true;
 
-  const cover = (style: string | CanvasGradient) => {
-    wipe.fillStyle = style;
-    wipe.fillRect(0, 0, wipeCanvas.width, wipeCanvas.height);
-  };
-
-  function resize() {
-    // Bilah alamat di HP mengubah tinggi layar saat scroll. Embun tidak perlu diulang karenanya.
-    const sameWidth = canvas.clientWidth === width;
-    mobile = innerWidth <= 760;
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    const ratio = Math.max(0.75, Math.min(devicePixelRatio, mobile ? 1.5 : 1.6) * quality);
-    renderer.setPixelRatio(ratio);
+  function fit() {
+    const box = canvas.parentElement!;
+    if (box.clientWidth === width && box.clientHeight === height) return;
+    width = box.clientWidth;
+    height = box.clientHeight;
+    mobile = width <= 760;
+    renderer.setPixelRatio(Math.max(0.75, Math.min(devicePixelRatio, mobile ? 1.5 : 1.6) * quality));
     renderer.setSize(width, height, false);
-    glass.resize(width, height, ratio);
-    u.mobile.value = mobile ? 1 : 0;
-    if (!sameWidth) {
-      wipeCanvas.width = 320;
-      wipeCanvas.height = Math.round((320 * height) / width);
-      cover("#000");
-      wipeTexture.dispose();
-      wipeTexture = new THREE.CanvasTexture(wipeCanvas);
-      wipeTexture.generateMipmaps = false;
-      wipeTexture.minFilter = THREE.LinearFilter;
-      u.wipeMap.value = wipeTexture;
-    }
-    drawn = -1;
+    stale = true;
   }
 
-  /** Posisi scroll dalam satuan perhentian: 0 perhentian pertama, 1 kedua, dan seterusnya. */
-  function scrollPosition() {
-    const middle = scrollY + innerHeight / 2;
-    const centers = sections.map((s) => s.offsetTop + s.offsetHeight / 2);
-    if (centers.length < 2) return 0;
-    let i = 0;
-    while (i < centers.length - 2 && middle > centers[i + 1]) i++;
-    return clamp(i + (middle - centers[i]) / (centers[i + 1] - centers[i]), 0, centers.length - 1);
+  function aim(a: Shot, b: Shot, t: number, lookX: number, lookY: number) {
+    eye.fromArray(a.eye).lerp(mix.fromArray(b.eye), t);
+    target.fromArray(a.at).lerp(mix.fromArray(b.at), t);
+    camera.position.set(eye.x + lookX * 0.45, eye.y - lookY * 0.3, eye.z);
+    camera.lookAt(target);
+    camera.aspect = width / height;
+    camera.setViewOffset(width, height, -lerp(a.shift, b.shift, t) * width, lerp(a.lift, b.lift, t) * height, width, height);
   }
 
-  const nearest = () => Math.round(scrollPosition());
-  /** Menaruh scroll halaman tepat di perhentian tujuan. */
-  const align = () => {
-    const top = Math.round(sections[index].offsetTop + sections[index].offsetHeight / 2 - innerHeight / 2);
-    if (Math.abs(scrollY - top) > 1) scrollTo({ top, behavior: "instant" });
-  };
-  function goTo(next: number) {
-    if (next === index) return;
-    index = next;
-    // Perjalanan jauh, misalnya dari menu Contact, dibuat sedikit lebih pelan.
-    glide = (Math.min(next, current) < 0.5 && Math.max(next, current) < 1.5 ? OPENING : 1) * GLIDE / (1 + 0.05 * Math.max(0, Math.abs(next - current) - 1));
-  }
-  function go(step: Step) {
-    if (!sections.length) return false;
-    const next = step === "first" ? 0 : step === "last" ? sections.length - 1 : clamp(index + step, 0, sections.length - 1);
-    if (next === index) return false;
-    goTo(next);
-    align();
-    return true;
-  }
-
-  /** Panel meluncur berlawanan arah dengan kamera 3D, lalu berhenti di sisinya. */
-  function movePanels(position: number) {
-    panels.forEach(({ element, side }, i) => {
-      const offset = position - i;
-      const away = Math.abs(offset);
-      if (away >= 1) {
-        element.removeAttribute("data-active");
-        element.style.opacity = "0";
-        return;
-      }
-      const fade = clamp(1 - (away - 0.06) / 0.44);
-      const opacity = fade * fade * (3 - 2 * fade);
-      const neighbour = panels[i + (offset > 0 ? 1 : -1)];
-      const direction = neighbour ? (neighbour.side - side) / 2 : 0;
-      const x = reduced ? 0 : direction * away * width * (mobile ? 0.34 : 0.5);
-      element.style.opacity = opacity.toFixed(3);
-      element.style.transform = reduced ? "none" : `translate3d(${x.toFixed(1)}px, ${(offset * -14).toFixed(1)}px, 0) scale(${(1 - away * 0.05).toFixed(4)})`;
-      element.style.pointerEvents = opacity > 0.6 ? "auto" : "none";
-      if (opacity > 0.55) element.dataset.active = "typed";
-      else if (!element.dataset.active) element.dataset.active = "waiting";
-    });
-  }
-
-  function drawScene(position: number) {
-    const i = clamp(Math.floor(position), 0, Math.max(0, frames.length - 2));
-    const next = frames[i + 1] ?? frames[i];
-    const mix = frames[i].map((value, k) => value + (next[k] - value) * (position - i));
-    const [azimuth, elevation, distance, tx, ty, tz, shift, ringAngle, fog, filterVisible, spread] = mix;
-
-    const viewHeight = mobile ? height * 0.58 : height;
-    const aspect = width / viewHeight;
-    // Di HP, karakter di halaman pembuka dibuat sedikit lebih besar karena bentuknya tegak.
-    const reach = distance * Math.max(1, (mobile ? 1.18 - 0.24 * clamp(1 - position) : 1.6) / aspect);
-    const a = THREE.MathUtils.degToRad(azimuth);
-    const e = THREE.MathUtils.degToRad(elevation);
-    camera.position.set(tx + Math.sin(a) * Math.cos(e) * reach, ty + Math.sin(e) * reach, tz + Math.cos(a) * Math.cos(e) * reach);
-    camera.aspect = aspect;
-    camera.lookAt(tx, ty, tz);
-    camera.setViewOffset(width, viewHeight, -shift * width * (mobile ? 0.24 : 1), 0, width, height);
-
-    model.act(reduced ? 0 : performance.now() / 1000 - mountedAt / 1000, clamp(position), look.x, look.y);
-    model.ring.rotation.z = ringAngle;
-    model.screen.show(position - firstProject);
-    model.filters.forEach(({ group, set }, n) => {
-      group.position.set(spread * (n - 1) * 1.02, -0.02 + spread * (n === 1 ? 0.42 : -0.3), 2.15 + n * 0.62 * (1 - spread) + spread * n * 0.12);
-      group.rotation.y = spread * (n - 1) * -0.3;
-      set(filterVisible);
-    });
-
-    u.fog.value = fog;
-    u.side.value = shift / 0.2;
-    u.from.value.fromArray(mix, 11);
-    u.to.value.fromArray(mix, 14);
-    u.mistColor.value.fromArray(mix, 17);
-    root.classList.toggle("light-scene", mix[20] <= 0.5);
-    glass.capture(model.scene, camera);
-  }
-
-  /* ---------- Mengusap embun ---------- */
-
-  let last: [number, number] | null = null;
-  const dab = (x: number, y: number, radius: number) => {
-    const k = wipeCanvas.width / width;
-    const g = wipe.createRadialGradient(x * k, y * k, radius * k * 0.35, x * k, y * k, radius * k);
-    g.addColorStop(0, "rgba(255,255,255,.95)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    cover(g);
-  };
-  const rub = (x: number, y: number) => {
-    const radius = Math.max(46, Math.min(width, height) * 0.13);
-    const [fromX, fromY] = last ?? [x, y];
-    const steps = clamp(Math.ceil(Math.hypot(x - fromX, y - fromY) / (radius * 0.35)), 1, 24);
-    for (let i = 1; i <= steps; i++) dab(fromX + ((x - fromX) * i) / steps, fromY + ((y - fromY) * i) / steps, radius);
-    last = [x, y];
-    dirty = true;
-  };
-
-  /* Satu usapan otomatis di awal, sebagai petunjuk bahwa kacanya bisa diusap. */
-  const hint = { t: 0 };
-  const demo = gsap.to(hint, {
-    t: 1, duration: 1.5, delay: 1.1, ease: "sine.inOut", paused: reduced,
-    onUpdate: () => rub(width * ((mobile ? 0.5 : 0.7) + (hint.t - 0.5) * (mobile ? 0.62 : 0.3)), height * ((mobile ? 0.29 : 0.5) + Math.sin(hint.t * 9) * (mobile ? 0.07 : 0.12))),
-    onComplete: () => void (last = null),
-  });
-  const userRub = (x: number, y: number) => {
-    if (demo.isActive() || demo.progress() === 0) {
-      demo.kill();
-      last = null;
-    }
-    rub(x, y);
-  };
-
-  const on = { passive: true };
-  /** Arah tatapan karakter, mengikuti kursor atau jari. */
-  const look = { x: 0, y: 0 };
-  const lookAt = (x: number, y: number) => {
-    look.x = clamp((x / width - (mobile ? 0.5 : 0.7)) * 2, -1, 1);
-    look.y = clamp((y / height - 0.35) * 2, -1, 1);
-  };
-  addEventListener("pointermove", (e) => {
-    lookAt(e.clientX, e.clientY);
-    if (e.pointerType === "mouse") userRub(e.clientX, e.clientY);
-  }, on);
-  addEventListener("touchstart", (e) => { last = null; userRub(e.touches[0].clientX, e.touches[0].clientY); }, on);
-  addEventListener("touchmove", (e) => userRub(e.touches[0].clientX, e.touches[0].clientY), on);
-  root.addEventListener("pointerleave", () => void (last = null), on);
-  addEventListener("resize", () => { resize(); if (sections.length) align(); }, on);
-  listenForSteps(() => sections.length > 0, go);
-  /* Scroll dari luar: bilah gulir, tautan menu, tombol Back. Setelah berhenti, dirapikan ke perhentian terdekat. */
-  let settling = 0;
-  addEventListener("scroll", () => {
-    if (!sections.length) return;
-    goTo(nearest());
-    // Browser mengembalikan posisi scroll sesaat setelah halaman tampil. Itu bukan perjalanan.
-    if (performance.now() - mountedAt < 400) current = -1;
-    clearTimeout(settling);
-    settling = window.setTimeout(() => sections.length && align(), 160);
-  }, on);
-  /* Pengguna keyboard: saat fokus masuk ke panel lain, halaman ikut ke sana. */
-  document.addEventListener("focusin", (e) => {
-    const i = sections.findIndex((s) => s.contains(e.target as Node));
-    if (i < 0 || i === index) return;
-    goTo(i);
-    align();
-  });
-
-  /* ---------- Tetes yang mengalir ---------- */
-
-  const drops = Array.from({ length: DROPS }, (_, i) => ({ x: Math.random(), y: 1.1 + i * 0.12, radius: random(4, 8), speed: 0, wait: random(0, 3) }));
-  function flowDrops(dt: number) {
-    drops.forEach((drop, i) => {
-      drop.wait -= dt;
-      if (drop.wait < 0) {
-        drop.speed = Math.random() < 0.4 ? 0 : random(0.03, 0.19);
-        drop.wait = random(0.4, 2.8);
-      }
-      drop.y -= drop.speed * dt;
-      if (drop.y < -0.05) Object.assign(drop, { y: 1.05, x: Math.random() });
-      u.drops.value[i].set(drop.x, drop.y, drop.radius, clear ? 0 : Math.min(1, u.fog.value * 1.6));
-      if (drop.speed && !clear) dab(drop.x * width, (1 - drop.y) * height - drop.radius, drop.radius * 1.5);
-    });
+  /** Kalau perangkat kewalahan, ketajaman 3D diturunkan supaya gerakannya tetap halus. */
+  let slowFrames = 0;
+  function adaptQuality(deltaMs: number) {
+    if (deltaMs > 250) return;
+    slowFrames = clamp(slowFrames + (deltaMs > 27 ? 1 : -0.5), 0, 50);
+    if (slowFrames < 50 || quality < 0.6) return;
+    slowFrames = 0;
+    quality -= 0.2;
+    width = 0;
   }
 
   /* ---------- Putaran utama ---------- */
 
-  /** Kalau perangkat kewalahan, ketajaman 3D diturunkan supaya gerakannya tetap halus. */
-  let slowFrames = 0;
-  let settledAt = 0;
-  function adaptQuality(deltaMs: number) {
+  const look = { x: 0, y: 0, smoothX: 0, smoothY: 0 };
+  let startedAt = 0;
+  let mountedAt = 0;
+  let sceneNow = -1;
+  let drawnAt = -1;
+
+  function frame(time: number, deltaMs: number) {
+    if (document.hidden || !places) return;
+    const at = scrollY / filmSize().height;
+    const inEnd = places.end.getBoundingClientRect().top < innerHeight;
+    if (!inEnd && at > last + 1.7) return;
+    const box = inEnd ? places.end : places.film;
+    if (canvas.parentElement !== box) {
+      box.prepend(canvas);
+      stale = true;
+    }
+    startedAt ||= time;
+    mountedAt ||= time;
     // Detik-detik pertama selalu tersendat karena halaman masih memuat, jadi belum dihitung.
-    if (performance.now() < settledAt || deltaMs > 250) return;
-    slowFrames = clamp(slowFrames + (deltaMs > 26 ? 1 : -0.5), 0, 45);
-    if (slowFrames < 45 || quality <= 0.5) return;
-    slowFrames = 0;
-    quality -= 0.25;
-    resize();
+    if (time - mountedAt > 3) adaptQuality(deltaMs);
+    fit();
+
+    const follow = 1 - Math.exp(-Math.min(deltaMs, 50) / 160);
+    look.smoothX += (look.x - look.smoothX) * follow;
+    look.smoothY += (look.y - look.smoothY) * follow;
+    const lookX = reduced ? 0 : look.smoothX;
+    const lookY = reduced ? 0 : look.smoothY;
+    const t = reduced ? 1 : time - startedAt;
+    const position = clamp(at, 0, last);
+
+    if (Math.round(position) !== sceneNow) {
+      sceneNow = Math.round(position);
+      places.onScene(sceneNow);
+    }
+    // Di akhir film, bingkainya mengecil menjadi kartu.
+    const shrink = ease((at - last) / 0.5);
+    places.film.style.clipPath = shrink > 0 ? `inset(${shrink * 14}px ${shrink * 16}px round ${shrink * 30}px)` : "";
+    // Kilat kamera menutupi perpindahan dari depan ke belakang karakter.
+    const burst = inEnd || reduced ? 0 : Math.exp(-(((position - 0.52) / 0.085) ** 2));
+    places.flash.style.opacity = burst > 0.01 ? (burst * 0.92).toFixed(3) : "0";
+
+    if (reduced && !stale && drawnAt === at) return;
+    drawnAt = at;
+    stale = false;
+
+    draw(position, inEnd, t, lookX, lookY);
+    document.documentElement.classList.add("stage-on");
   }
 
-  let refog = 0;
-  let panelsAt = -1;
-  function tick(time: number, deltaMs: number) {
-    if (document.hidden || !sections.length) return;
-    const dt = Math.min(0.05, deltaMs / 1000);
-    adaptQuality(deltaMs);
-    if (current < 0 || reduced) {
-      current = lagged = index;
-      velocity = 0;
-    }
-    // Pegas tanpa pantulan: mulai pelan, melaju, lalu berhenti pas. Tujuan boleh berubah di tengah jalan.
-    const away = current - index;
-    const push = velocity + glide * away;
-    const decay = Math.exp(-glide * dt);
-    current = clamp(index + (away + push * dt) * decay, 0, sections.length - 1);
-    velocity = (velocity - glide * push * dt) * decay;
-    if (Math.abs(current - index) < 0.0004 && Math.abs(velocity) < 0.004) {
-      current = index;
-      velocity = 0;
-    }
-    const follow = lagged + (current - lagged) * (1 - Math.exp(-dt * 14));
-    lagged = Math.abs(follow - current) < 0.0004 ? current : follow;
+  function draw(position: number, inEnd: boolean, t: number, lookX: number, lookY: number) {
+    const shots = mobile ? phone : desktop;
+    const behind = !inEnd && position > 0.52;
+    const into = position - film.length;
 
-    if (lagged !== panelsAt) {
-      panelsAt = lagged;
-      movePanels(lagged);
+    const { bob, press } = character.update(t, behind ? 0 : clamp(lookX * 1.2, -1, 1), lookY);
+    const { group, arms, flash } = character;
+    model.shutter.position.y = 1.04 - press * 0.06 - shutter.down;
+    body.position.y = bob;
+    arms.visible = !behind;
+    if (behind) {
+      // Karakter pindah ke latar depan, menoleh ke layar kamera.
+      const away = ease((into - 0.1) / 0.6);
+      flash.visible = false;
+      group.scale.setScalar(0.47);
+      group.position.set((mobile ? 0.75 : 2.15) + away * 4, (mobile ? -4 : -1.4) + bob, -3.7);
+      group.rotation.y = -1.1;
+      body.rotation.set(Math.sin(t * 0.7) * 0.02, Math.sin(t * 0.5) * 0.035 * (1 - away), 0);
+    } else {
+      group.scale.setScalar(1);
+      group.position.set(0, bob, 0);
+      group.rotation.y = 0;
+      body.rotation.set(0, 0, 0);
     }
-    // Selama karakternya terlihat, adegan digambar terus karena ia bergerak.
-    if (current !== drawn || (current < 1 && !reduced)) {
-      drawn = current;
-      drawScene(current);
-      dirty = true;
+
+    if (inEnd) aim(shots.end, shots.end, 0, lookX * 2, lookY);
+    else if (!behind) aim(shots.hero, shots.lens, ease(position / 0.6) ** 1.5, lookX, lookY);
+    else if (position < 1) aim(shots.turn, shots.behind, ease((position - 0.46) / 0.54), lookX, lookY);
+    else {
+      const free = 1 - clamp(into);
+      aim(shots.behind, shots.screen, ease(into), lookX * free, lookY * free);
     }
-    if (clear) {
-      cover("rgba(255,255,255,.12)");
-      dirty = true;
-    } else if ((refog += dt) > 0.11) {
-      refog = 0;
-      cover("rgba(0,0,0,.016)");
-    }
-    if (!reduced) {
-      u.time.value = time;
-      flowDrops(dt);
-      dirty = true;
-    }
-    if (dirty) {
-      wipeTexture.needsUpdate = true;
-      glass.present();
-      dirty = false;
-    }
+
+    const picture = clamp(position - 1, 0, film.length);
+    model.screen.show(into > 0 ? film.length - 1 + ease(into * 1.6) : picture);
+
+    key.intensity = behind ? 0.25 : 0.9;
+    front.intensity = behind ? 0 : 2.1;
+    rimBlue.intensity = behind ? 0.5 : 5;
+    rimWhite.intensity = behind ? 0.7 : 3.4;
+    back.intensity = behind ? 0.4 : 0;
+    screenGlow.intensity = behind ? 26 : 0;
+    haloFront.visible = !behind;
+    haloBack.visible = behind;
+    floor.visible = inEnd;
+    dust.visible = into < 0.4;
+    dust.rotation.y = t * 0.012;
+
+    /* Panel mengitari kepala. Yang tepat di depan wajah dibuat hilang. */
+    ring.visible = !behind;
+    const seen = inEnd ? 0.55 : clamp(1 - (position - 0.18) / 0.25);
+    const open = reduced ? 1 : ease((t - 0.2) / 1.8);
+    const facing = Math.atan2(camera.position.x, camera.position.z);
+    ringPanes.forEach(({ mesh, angle, y, radius }, i) => {
+      const a = angle + t * 0.07;
+      const r = radius * lerp(0.55, 1, open) * (1 + (inEnd ? 0 : position) * 0.6);
+      const toward = Math.cos(a - facing);
+      mesh.position.set(Math.sin(a) * r, y + Math.sin(t * 0.6 + i * 1.7) * 0.12 - lookY * 0.15, Math.cos(a) * r);
+      mesh.rotation.y = a;
+      mesh.material.opacity = seen * open * lerp(0.92, 0, ease((toward - 0.66) / 0.2)) * lerp(0.75, 1, ease((toward + 1) / 1.4));
+      mesh.renderOrder = toward < 0 ? -1 : 10;
+    });
+
+    sidePanes.forEach((group, n) => {
+      const near = behind ? ease(1 - Math.abs(position - 1 - n) * 2.2) : 0;
+      const spread = 1.5 - near * 0.5;
+      const size = mobile ? 0.62 : 1;
+      group.forEach(({ mesh, home: [x, y, z] }, i) => {
+        mesh.visible = near > 0;
+        mesh.position.set(-0.42 + (x + 0.42) * spread * size, y * spread * (mobile ? 1.5 : 1) + Math.sin(t * 0.9 + i * 2.1) * 0.05, z);
+        mesh.scale.setScalar(size);
+        mesh.rotation.z = Math.sin(t * 0.5 + i * 2.1) * 0.03;
+        mesh.material.opacity = near * 0.94;
+        mesh.renderOrder = 12;
+      });
+    });
+
+    renderer.render(scene, camera);
   }
 
-  resize();
+  /* ---------- Masukan ---------- */
+
+  const shutter = { down: 0 };
+  const passive = { passive: true };
+  addEventListener("pointermove", (e) => {
+    look.x = (e.clientX / innerWidth) * 2 - 1;
+    look.y = (e.clientY / innerHeight) * 2 - 1;
+  }, passive);
+
+  /** Benar selama halaman masih di film, atau sedang meluncur kembali ke sana. */
+  const inFilm = () => {
+    if (!places) return false;
+    const end = filmSize().height * last - 2;
+    return scrollY < end || (glideGoal() ?? Infinity) <= end + 2;
+  };
+  listenForSteps(inFilm, step);
+  // Di luar film, scroll sepenuhnya milik pengunjung: luncuran dari tombol berhenti begitu mereka menggulir sendiri.
+  for (const type of ["wheel", "touchstart"]) addEventListener(type, () => { if (places && !inFilm()) stopGlide(); }, passive);
+
+  let settling = 0;
+  addEventListener("scroll", () => {
+    clearTimeout(settling);
+    if (!places || glideGoal() !== null || !inFilm()) return;
+    settling = window.setTimeout(() => {
+      const at = scrollY / filmSize().height;
+      if (places && glideGoal() === null && inFilm() && Math.abs(at - Math.round(at)) > 0.01) glideToScene(Math.round(at));
+    }, 180);
+  }, passive);
 
   return {
-    mount() {
-      sections = [...document.querySelectorAll<HTMLElement>("[data-scene]")];
-      frames = sections.map((s) => frameOf(s.dataset.scene as SceneName));
-      panels = sections.map((s) => {
-        const element = s.querySelector<HTMLElement>("[data-panel]")!;
-        return { element, side: element.dataset.panel === "right" ? 1 : -1 };
-      });
-      firstProject = Math.max(0, sections.findIndex((s) => s.dataset.scene === "project-1"));
-      index = nearest();
-      current = drawn = panelsAt = -1;
-      mountedAt = performance.now();
-      settledAt = performance.now() + 2500;
-      root.classList.add("stage-on");
-      align();
-      gsap.ticker.add(tick);
-      tick(gsap.ticker.time, 16);
+    mount(next) {
+      places = next;
+      sceneNow = -1;
+      mountedAt = 0;
+      stale = true;
+      next.film.prepend(canvas);
+      gsap.ticker.add(frame);
+      frame(gsap.ticker.time, 16);
     },
     unmount() {
-      gsap.ticker.remove(tick);
-      sections = [];
-      root.classList.remove("stage-on");
-    },
-    go,
-    jump() {
-      index = nearest();
-      current = -1;
-      tick(gsap.ticker.time, 16);
-    },
-    setClear(value) {
-      clear = value;
-      dirty = true;
+      gsap.ticker.remove(frame);
+      clearTimeout(settling);
+      stopGlide();
+      canvas.remove();
+      places = null;
     },
     /** Tombol rana turun lalu naik lagi. */
     pressShutter() {
-      gsap.to(model.shutter.position, { y: 0.97, duration: 0.09, repeat: 1, yoyo: true, onUpdate: () => void (drawn = -1) });
+      gsap.to(shutter, { down: 0.07, duration: 0.09, repeat: 1, yoyo: true, onUpdate: () => void (stale = true) });
     },
     screenRect() {
+      const box = canvas.getBoundingClientRect();
       camera.updateMatrixWorld();
-      const points = model.screen.corners.map((corner) => corner.clone().project(camera));
-      const xs = points.map((p) => ((p.x + 1) / 2) * width);
-      const ys = points.map((p) => ((1 - p.y) / 2) * height);
+      body.updateWorldMatrix(true, false);
+      const points = model.screen.corners.map((corner) => corner.clone().applyMatrix4(body.matrixWorld).project(camera));
+      const xs = points.map((p) => box.left + ((p.x + 1) / 2) * box.width);
+      const ys = points.map((p) => box.top + ((1 - p.y) / 2) * box.height);
       const left = Math.min(...xs);
       const top = Math.min(...ys);
       return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };

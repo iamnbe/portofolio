@@ -8,13 +8,6 @@ const SWIPE = 32;
 
 const keys: Record<string, Step> = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, Home: "first", End: "last" };
 
-/** Panel yang lebih tinggi dari layar tetap bisa digulir sendiri sebelum pindah bagian. */
-function panelCanScroll(target: EventTarget | null, direction: number) {
-  const panel = target instanceof Element ? target.closest(".glass") : null;
-  if (!panel || panel.scrollHeight <= panel.clientHeight + 1) return false;
-  return direction > 0 ? panel.scrollTop + panel.clientHeight < panel.scrollHeight - 1 : panel.scrollTop > 0;
-}
-
 /**
  * Satu gerakan kecil dari roda mouse, trackpad, jari, atau keyboard berarti pindah satu perhentian.
  * `go` mengembalikan false kalau sudah di ujung.
@@ -29,7 +22,7 @@ export function listenForSteps(active: () => boolean, go: (step: Step) => boolea
     "wheel",
     (e) => {
       // Ctrl + roda adalah zoom, dan geser mendatar bukan urusan kita.
-      if (!active() || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || panelCanScroll(e.target, e.deltaY)) return;
+      if (!active() || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       e.preventDefault();
       // Jam milik event, supaya tetap benar walau halaman sempat tersendat.
       const now = e.timeStamp;
@@ -69,16 +62,12 @@ export function listenForSteps(active: () => boolean, go: (step: Step) => boolea
     (e) => {
       if (!start || !active() || e.touches.length > 1) return;
       const up = start.y - e.touches[0].clientY;
-      if (panelCanScroll(e.target, up)) {
-        start = null;
-        return;
-      }
       // Di bagian pertama, tarikan ke bawah dibiarkan supaya muat ulang halaman tetap bisa.
       if (scrollY <= 0 && up < 0 && !start.done) return;
       if (e.cancelable) e.preventDefault();
       if (start.done || Math.abs(up) < SWIPE || Math.abs(up) < Math.abs(start.x - e.touches[0].clientX)) return;
       go(up > 0 ? 1 : -1);
-      // Satu usapan satu bagian: sisa gerakan jari hanya mengusap embun.
+      // Satu usapan satu bagian: sisa gerakan jari diabaikan.
       start.done = true;
     },
     { passive: false },
@@ -88,7 +77,7 @@ export function listenForSteps(active: () => boolean, go: (step: Step) => boolea
     if (!active() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     const onButton = e.target instanceof Element && e.target.closest("button");
     const step = e.key === " " && !onButton ? (e.shiftKey ? -1 : 1) : keys[e.key];
-    if (!step || (typeof step === "number" && panelCanScroll(e.target, step))) return;
+    if (!step) return;
     e.preventDefault();
     if (e.repeat && e.timeStamp < lockedUntil) return;
     lockedUntil = e.timeStamp + LOCK_MS;

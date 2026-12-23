@@ -1,20 +1,25 @@
 import * as THREE from "three";
-import { FIRST_YEAR, LAST_YEAR, YEAR_STEP } from "./scenes";
+import { career } from "@/content/site";
+
+/** Tahun yang tercetak di ring lensa, dari pengalaman pertama sampai terakhir. */
+const years = career.map((job) => job.year);
+const FIRST_YEAR = Math.min(...years);
+const LAST_YEAR = Math.max(...years);
+const YEAR_STEP = 0.07;
 
 type Draw = (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
 
 const TAU = Math.PI * 2;
 
 /** Tekstur yang digambar langsung di browser, jadi tidak ada file gambar yang perlu diunduh. */
-export function paint(w: number, h: number, draw: Draw, data = false) {
+export function paint(w: number, h: number, draw: Draw) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   draw(canvas.getContext("2d")!, w, h);
   const texture = new THREE.CanvasTexture(canvas);
   texture.anisotropy = 8;
-  if (data) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  else texture.colorSpace = THREE.SRGBColorSpace;
+  texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
 
@@ -125,50 +130,6 @@ export const aperture = () =>
     }
   });
 
-export const softShadow = () =>
-  paint(256, 256, (c) => {
-    const g = c.createRadialGradient(128, 128, 10, 128, 128, 126);
-    g.addColorStop(0, "rgba(10,8,10,.55)");
-    g.addColorStop(0.5, "rgba(10,8,10,.2)");
-    g.addColorStop(1, "rgba(10,8,10,0)");
-    c.fillStyle = g;
-    c.fillRect(0, 0, 256, 256);
-  });
-
-/** Derau halus yang bisa diulang tanpa sambungan, untuk ketebalan embun. */
-export const mistNoise = () =>
-  paint(
-    256,
-    256,
-    (c) => {
-      const layer = (n: number) => {
-        const grid = Array.from({ length: n * n }, Math.random);
-        const at = (i: number, j: number) => grid[(j % n) * n + (i % n)];
-        const smooth = (t: number) => t * t * (3 - 2 * t);
-        const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-        return (u: number, v: number) => {
-          const x = u * n;
-          const y = v * n;
-          const i = Math.floor(x);
-          const j = Math.floor(y);
-          const f = smooth(x - i);
-          return mix(mix(at(i, j), at(i + 1, j), f), mix(at(i, j + 1), at(i + 1, j + 1), f), smooth(y - j));
-        };
-      };
-      const layers: [ReturnType<typeof layer>, number][] = [[layer(4), 0.5], [layer(8), 0.27], [layer(16), 0.15], [layer(48), 0.08]];
-      const image = c.createImageData(256, 256);
-      for (let p = 0; p < 256 * 256; p++) {
-        const u = (p % 256) / 256;
-        const v = Math.floor(p / 256) / 256;
-        const value = layers.reduce((sum, [noise, weight]) => sum + noise(u, v) * weight, 0) * 255;
-        image.data.set([value, value, value, 255], p * 4);
-      }
-      c.putImageData(image, 0, 0);
-    },
-    true,
-  );
-
-/** Isi layar kamera untuk proyek yang belum punya tangkapan layar. */
 export const blankScreen = (title: string, note: string, font: string) =>
   paint(900, 510, (c, w, h) => {
     c.fillStyle = "#1d1f21";
@@ -184,4 +145,59 @@ export const blankScreen = (title: string, note: string, font: string) =>
     c.fillStyle = "#a9aeb1";
     c.font = "400 30px sans-serif";
     c.fillText(note, w / 2, h / 2 + 50);
+  });
+
+/** Cahaya bulat yang memudar ke tepi. */
+export const softLight = (inner: string) =>
+  paint(256, 256, (c) => {
+    const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, inner);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 256, 256);
+  });
+
+/** Tampilan proyek di balik kaca bersudut bulat. */
+export const glassPane = (image: HTMLImageElement) =>
+  paint(512, 308, (c, w, h) => {
+    c.beginPath();
+    c.roundRect(2, 2, w - 4, h - 4, 26);
+    c.clip();
+    if (image.naturalWidth) c.drawImage(image, 0, 0, w, h);
+    const g = c.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, "rgba(255,255,255,.26)");
+    g.addColorStop(0.35, "rgba(12,16,20,.12)");
+    g.addColorStop(1, "rgba(12,16,20,.5)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    c.lineWidth = 5;
+    c.strokeStyle = "rgba(225,238,246,.6)";
+    c.beginPath();
+    c.roundRect(3, 3, w - 6, h - 6, 25);
+    c.stroke();
+  });
+
+/** Dinding miring berisi semua tampilan proyek, untuk layar kamera di akhir film. */
+export const projectWall = (images: HTMLImageElement[]) =>
+  paint(1600, 908, (c, w, h) => {
+    c.fillStyle = "#0a0d0f";
+    c.fillRect(0, 0, w, h);
+    c.translate(w / 2, h / 2);
+    c.rotate(-0.12);
+    c.translate(-w / 2, -h / 2);
+    for (let i = 0; i < 16 && images.length; i++) {
+      const row = Math.floor(i / 4);
+      const x = -210 + (i % 4) * 512 - (row % 2) * 120;
+      const y = -190 + row * 316;
+      const image = images[(i * 5) % images.length];
+      c.save();
+      c.beginPath();
+      c.roundRect(x, y, 490, 294, 20);
+      c.clip();
+      if (image.naturalWidth) c.drawImage(image, x, y, 490, 294);
+      c.restore();
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = "rgba(6,10,13,.5)";
+    c.fillRect(0, 0, w, h);
   });

@@ -23,6 +23,15 @@ export const about = {
   body: "Informatics graduate from Universitas Multimedia Nusantara. I work with code and cameras.",
 };
 
+/**
+ * Adegan pembuka. `projects` adalah slug proyek yang tampil bergantian di layar kamera,
+ * satu per scroll. Pilih yang sudah punya gambar `wide`. Dua sampai empat proyek paling pas.
+ */
+export const film = {
+  projects: ["pet-hotel", "mentoring-umn", "money-valley"],
+  closing: "Every project, seen through one camera.",
+};
+
 /* ------------------------------------------------------------------ */
 /* Proyek                                                              */
 /* ------------------------------------------------------------------ */
@@ -49,6 +58,8 @@ export type Project = {
   /** Keterangan di bawah gambar, misalnya bahwa datanya hanya contoh. */
   note?: string;
 };
+
+export const work = { title: "Things I have built, and the part I played." };
 
 export const projects: Project[] = [
   {
@@ -172,7 +183,7 @@ export type Film = { title: string; youtube: string };
 
 export const gallery = {
   title: "Photos and film",
-  body: "Step through the lens for a selection of my photography and cinematography.",
+  body: "A selection of my photography and cinematography.",
   photos: [] as Photo[],
   films: [] as Film[],
 };
@@ -181,7 +192,9 @@ export const gallery = {
 /* Pengalaman dan keahlian                                             */
 /* ------------------------------------------------------------------ */
 
-/** `year` adalah tahun yang diputar ke atas di ring lensa kamera. */
+export const experience = { title: "Where I have been." };
+
+/** Urut dari yang paling lama. Di situs, yang terbaru tampil paling atas. */
 export const career = [
   { title: "Universitas Multimedia Nusantara", year: 2022, period: "2022 to 2026", body: "Bachelor's degree in Informatics." },
   { title: "UMN Documentation", year: 2023, period: "November 2023 to November 2024", body: "Photographer, videographer, and operator." },
@@ -217,12 +230,18 @@ export const contact = {
 /** Teks tombol dan label kecil. */
 export const labels = {
   skip: "Skip to content",
-  wipe: "Wipe the glass",
-  fog: "Fog it up again",
   sections: "Sections",
   previousSection: "Previous section",
   nextSection: "Next section",
-  nav: { work: "Work", about: "About", contact: "Contact" },
+  menu: "Menu",
+  home: "Back to the start",
+  nav: { work: "Work", about: "About", experience: "Experience", gallery: "Gallery", skills: "Skills", contact: "Contact" },
+  message: "Message me",
+  scenes: "Scenes",
+  start: "Start",
+  seeWork: "See the work",
+  allProjects: "See all projects",
+  previousProject: "Previous project",
   viewProject: "View project",
   visitSite: "Visit the site",
   nextProject: "Next project",
@@ -230,6 +249,7 @@ export const labels = {
   openGallery: "Open the gallery",
   whatsapp: "Message me on WhatsApp",
   downloadCv: "Download CV",
+  year: "Year",
   role: "My role",
   problem: "Problem",
   solution: "Solution",

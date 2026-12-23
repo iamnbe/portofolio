@@ -1,117 +1,131 @@
+import Image from "next/image";
 import Link from "next/link";
-import { OpenProject } from "@/components/ProjectLink";
-import { Section } from "@/components/Section";
+import { Arrow } from "@/components/Arrow";
+import { Film } from "@/components/Film";
+import { ProjectCards } from "@/components/ProjectCards";
+import { Reveal } from "@/components/Reveal";
+import { SectionArrows } from "@/components/SectionArrows";
 import { ShutterLink } from "@/components/ShutterLink";
-import { Typed } from "@/components/Typed";
-import { about, career, contact, gallery, hero, labels, projects, site, skills } from "@/content/site";
+import { about, career, contact, experience, gallery, labels, projects, skills, work } from "@/content/site";
 import { coverUrl } from "@/lib/assets";
 
-/** Sisi teks bergantian supaya panel dan kamera 3D selalu bertukar tempat. */
-const sideOf = (index: number) => (index % 2 === 0 ? "left" : "right");
+const covers = projects.flatMap((p) => coverUrl(p) ?? []);
+const skillList = skills.groups.flatMap((group) => group.items.split(", "));
 
 export default function Home() {
   return (
-    <main id="content" tabIndex={-1} className="home">
-      <Section scene="hero" side="left" wide>
-        <h1 className="hero-title">{site.name}</h1>
-        <p className="glass hero-intro">
-          <Typed text={hero.intro} />
-        </p>
-      </Section>
+    <>
+      <main id="content" tabIndex={-1}>
+        <Film />
 
-      <Section scene="about" side="right" id="about">
-        <div className="glass">
-          <h2 className="section-title">{about.title}</h2>
-          <p className="mt-4">
-            <Typed text={about.body} />
-          </p>
-        </div>
-      </Section>
+        <section id="about" data-section data-light className="light about">
+          <h2>{about.title}</h2>
+          <p>{about.body}</p>
+        </section>
 
-      {projects.map((project, i) => (
-        <Section key={project.slug} id={project.slug} scene={`project-${i + 1}`} side={sideOf(i)}>
-          <article className="glass">
-            <h2 className="section-title">{project.title}</h2>
-            <p className="mt-4">
-              <Typed text={project.summary} />
-            </p>
-            <p className="small mt-3">{project.tech.slice(0, 4).join(", ")}</p>
-            <OpenProject slug={project.slug} cover={coverUrl(project)} className="button mt-6">
-              {labels.viewProject}
-              <span className="sr-only">: {project.title}</span>
-            </OpenProject>
-          </article>
-        </Section>
-      ))}
+        <section id="work" data-section data-light className="light work">
+          <Reveal>{work.title}</Reveal>
+          <ProjectCards />
+        </section>
 
-      <Section scene="gallery" side="left" id="gallery">
-        <div className="glass">
-          <h2 className="section-title">{gallery.title}</h2>
-          <p className="mt-4">
-            <Typed text={gallery.body} />
-          </p>
-          <Link href="/gallery" className="button mt-6">
-            {labels.openGallery}
-          </Link>
-        </div>
-      </Section>
-
-      {career.map((job, i) => (
-        <Section key={job.title} scene={`career-${i + 1}`} side={sideOf(i + 1)} id={i === 0 ? "experience" : undefined}>
-          <div className="glass">
-            <h2 className="section-title section-title-small">{job.title}</h2>
-            <p className="small mt-3">{job.period}</p>
-            <p className="mt-3">
-              <Typed text={job.body} />
-            </p>
+        <section id="experience" data-section data-light className="light split">
+          <Reveal>{experience.title}</Reveal>
+          <div>
+            {[...career].reverse().map((job, i) => (
+              <details key={job.title} name="career" open={i === 0} className="row">
+                <summary>
+                  <b>{job.year}</b>
+                  <h3>{job.title}</h3>
+                  <i />
+                </summary>
+                <p className="font-semibold">{job.period}</p>
+                <p>{job.body}</p>
+              </details>
+            ))}
           </div>
-        </Section>
-      ))}
+        </section>
 
-      <Section scene="skills" side="right" id="skills">
-        <div className="glass">
-          <h2 className="section-title section-title-small">{skills.title}</h2>
-          <dl className="mt-5 grid gap-3">
+        <section id="gallery" data-section data-light className="light split">
+          <Reveal>{gallery.title}</Reveal>
+          <div>
+            <p className="lead max-w-[36ch]">{gallery.body}</p>
+            <Link href="/gallery" className="go mt-6">
+              {labels.openGallery}
+              <i>
+                <Arrow />
+              </i>
+            </Link>
+            {gallery.photos.length > 0 && (
+              <div className="mt-8 grid grid-cols-3 gap-3">
+                {gallery.photos.slice(0, 3).map((photo) => (
+                  <Image key={photo.file} src={`/gallery/${photo.file}`} alt={photo.alt} width={photo.width} height={photo.height} sizes="(max-width: 760px) 30vw, 260px" className="aspect-square rounded-xl object-cover" />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section id="skills" data-section data-light className="light skills">
+          <h2 className="sr-only">{skills.title}</h2>
+          <div className="marquee" aria-hidden="true">
+            <div>
+              {[0, 1].map((copy) => (
+                <p key={copy}>
+                  {skillList.map((skill, i) => (
+                    <span key={skill}>
+                      {skill}
+                      {covers.length > 0 && i % 2 === 0 ? (
+                        <Image src={covers[(i / 2) % covers.length]} alt="" width={240} height={144} sizes="140px" />
+                      ) : (
+                        ","
+                      )}
+                    </span>
+                  ))}
+                </p>
+              ))}
+            </div>
+          </div>
+          <div className="skill-groups">
             {skills.groups.map((group) => (
               <div key={group.name}>
-                <dt className="font-semibold">{group.name}</dt>
-                <dd>{group.items}</dd>
+                <h3>{group.name}</h3>
+                <p>{group.items}</p>
               </div>
             ))}
-          </dl>
-        </div>
-      </Section>
-
-      <Section scene="contact" side="left" id="contact">
-        <div className="glass">
-          <h2 className="section-title">{contact.title}</h2>
-          <p className="mt-4">
-            <Typed text={contact.body} />
-          </p>
-          <div className="mt-6">
-            <ShutterLink href={`https://wa.me/${contact.whatsapp}`}>{labels.whatsapp}</ShutterLink>
           </div>
-          <ul className="mt-4 flex flex-wrap gap-x-6">
-            <li>
-              <a href={`https://www.instagram.com/${contact.instagram}/`} target="_blank" rel="noopener noreferrer" className="text-link">
-                Instagram
-              </a>
-            </li>
-            <li>
-              <a href={contact.linkedin} target="_blank" rel="noopener noreferrer" className="text-link">
-                LinkedIn
-              </a>
-            </li>
-            {contact.cv && (
+        </section>
+
+        <section id="contact" data-section className="contact">
+          <div id="contact-stage" className="film-box">
+            <div className="shade" />
+          </div>
+          <div className="contact-copy">
+            <Reveal>{contact.title}</Reveal>
+            <p className="lead">{contact.body}</p>
+            <ShutterLink href={`https://wa.me/${contact.whatsapp}`}>{labels.whatsapp}</ShutterLink>
+            <ul>
               <li>
-                <a href={contact.cv} download className="text-link">
-                  {labels.downloadCv}
+                <a href={`https://www.instagram.com/${contact.instagram}/`} target="_blank" rel="noopener noreferrer" className="text-link">
+                  Instagram
                 </a>
               </li>
-            )}
-          </ul>
-        </div>
-      </Section>
-    </main>
+              <li>
+                <a href={contact.linkedin} target="_blank" rel="noopener noreferrer" className="text-link">
+                  LinkedIn
+                </a>
+              </li>
+              {contact.cv && (
+                <li>
+                  <a href={contact.cv} download className="text-link">
+                    {labels.downloadCv}
+                  </a>
+                </li>
+              )}
+            </ul>
+          </div>
+        </section>
+      </main>
+      <SectionArrows />
+    </>
   );
 }

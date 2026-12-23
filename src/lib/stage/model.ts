@@ -1,18 +1,17 @@
 import * as THREE from "three";
-import { buildCharacter } from "./character";
+import { buildCharacter, type Character } from "./character";
 import * as tex from "./textures";
 
-export type Filter = { group: THREE.Group; set: (visible: number) => void };
 /** Layar belakang kamera. `show(1.5)` berarti setengah jalan dari gambar kedua ke gambar ketiga. */
 export type Screen = { show: (position: number) => void; corners: THREE.Vector3[] };
 export type CameraModel = {
   scene: THREE.Scene;
-  /** Karakter di halaman pembuka. `leave` 0 sampai 1 mengikuti perpindahan ke bagian kedua. */
-  act: (time: number, leave: number, lookX: number, lookY: number) => void;
-  ring: THREE.Group;
+  character: Character;
+  /** Badan kamera beserta lensanya. */
+  body: THREE.Group;
   shutter: THREE.Mesh;
-  filters: Filter[];
   screen: Screen;
+  key: THREE.DirectionalLight;
 };
 
 export const SCREEN_ASPECT = 2.08 / 1.18;
@@ -165,6 +164,8 @@ export function buildCamera(renderer: THREE.WebGLRenderer, font: string, screens
   lens.position.set(0, -0.02, 0.5);
   camera.add(lens);
   const ring = new THREE.Group();
+  // Memutar tahun-tahunnya ke sisi atas.
+  ring.rotation.z = 0.2 * TAU;
   lens.add(ring);
   /** Tabung lensa. Bagian depan dibiarkan terbuka supaya kacanya terlihat. */
   const tube = (front: number, back: number, z: number, length: number, material: THREE.Material, parent: THREE.Object3D = lens) =>
@@ -210,54 +211,11 @@ export function buildCamera(renderer: THREE.WebGLRenderer, font: string, screens
   button(1.12, -0.52, 0.09, silver);
   button(1.46, -0.52, 0.09, silver);
 
-  const shadow = add(new THREE.PlaneGeometry(8, 4.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex.softShadow(), transparent: true, depthWrite: false }), 0, -1.02, 0.3, scene);
-
   const character = buildCharacter();
   scene.add(character.group);
   camera.add(character.flash);
-  const act: CameraModel["act"] = (time, leave, lookX, lookY) => {
-    const { press, bob, gulp } = character.update(time, leave, lookX, lookY);
-    shutter.position.y = 1.04 - press * 0.06;
-    character.group.position.y += bob;
-    // Kamera ikut bernapas bersama pemegangnya, lalu membal sekali setelah menelannya.
-    camera.position.y = bob;
-    camera.scale.set(1 + gulp * 0.1, 1 - gulp * 0.08, 1 + gulp * 0.1);
-    shadow.material.opacity = Math.max(0, leave * 2 - 1);
-  };
 
-  return { scene, act, ring, shutter, screen, filters: [0x9a9ea1, 0x5f8a7c, 0x54788f].map((color, i) => buildFilter(scene, color, i)) };
-}
-
-/** Filter lensa: bingkai, kaca, dan lapisan yang mewarnai apa pun di belakangnya. */
-function buildFilter(scene: THREE.Scene, color: number, index: number): Filter {
-  const group = new THREE.Group();
-  const frame = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.035, 16, 80), metal(0x24282c, 0.8, 0.35, { transparent: true }));
-  const disc = new THREE.CircleGeometry(0.85, 64);
-  const pane = new THREE.Mesh(disc, clearGlass(color, 0.2, { side: THREE.DoubleSide, envMapIntensity: 0.6 }));
-  const tint = new THREE.Mesh(
-    disc,
-    new THREE.MeshBasicMaterial({
-      color, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending,
-      blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-    }),
-  );
-  frame.renderOrder = 5;
-  tint.renderOrder = 6 + index * 2;
-  pane.renderOrder = 7 + index * 2;
-  group.add(frame, pane, tint);
-  scene.add(group);
-
-  const white = new THREE.Color(1, 1, 1);
-  const soft = new THREE.Color(color).lerp(white, 0.35);
-  return {
-    group,
-    set(visible) {
-      group.visible = visible > 0.02;
-      frame.material.opacity = visible;
-      pane.material.opacity = visible * 0.24;
-      tint.material.color.copy(white).lerp(soft, visible);
-    },
-  };
+  return { scene, character, body: camera, shutter, screen, key };
 }
 
 function buildScreen(camera: THREE.Group, pictures: THREE.Texture[]): Screen {

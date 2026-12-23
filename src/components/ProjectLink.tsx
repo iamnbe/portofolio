@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
-import { closeProject, openProject } from "@/lib/morph";
+import { closeProject, openProject, rectOf } from "@/lib/morph";
+import { stage } from "@/lib/stage/current";
 
 type Props = { slug: string; cover: string | null; className?: string; children: ReactNode };
 
 /** Klik biasa memakai transisi. Ctrl+klik, klik tengah, dan sebagainya tetap ditangani browser. */
 const isPlainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
-export function OpenProject({ slug, cover, className, children }: Props) {
+/** `from` adalah asal gambar yang membesar: kartu proyek, atau layar kamera 3D. */
+export function OpenProject({ slug, cover, from, className, children }: Props & { from: "card" | "camera" }) {
   const router = useRouter();
   const href = `/projects/${slug}`;
   return (
@@ -20,7 +22,9 @@ export function OpenProject({ slug, cover, className, children }: Props) {
       onClick={(e) => {
         if (!isPlainClick(e)) return;
         e.preventDefault();
-        void openProject(href, cover, router.push);
+        const picture = document.getElementById(slug)?.querySelector("[data-picture]");
+        const rect = from === "camera" ? stage.current?.screenRect() : picture && rectOf(picture);
+        void openProject(href, cover, rect ?? null, router.push);
       }}
     >
       {children}

@@ -1,54 +1,48 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Arrow } from "@/components/Arrow";
 import { labels } from "@/content/site";
-import { stage } from "@/lib/stage/current";
+import { edges, step } from "@/lib/scroll";
 
-const sections = () => [...document.querySelectorAll<HTMLElement>("[data-scene]")];
-
-/** Nomor bagian yang paling dekat dengan tengah layar. */
-function nearest(list: HTMLElement[]) {
-  const middle = scrollY + innerHeight / 2;
-  const distance = (s: HTMLElement) => Math.abs(s.offsetTop + s.offsetHeight / 2 - middle);
-  return list.reduce((best, s, i) => (distance(s) < distance(list[best]) ? i : best), 0);
-}
-
-function move(step: 1 | -1) {
-  if (stage.current) return void stage.current.go(step);
-  const list = sections();
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  list[nearest(list) + step]?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
-}
-
-/** Tombol kecil untuk pindah satu bagian ke atas atau ke bawah. */
+/**
+ * Tombol kecil untuk pindah satu bagian ke atas atau ke bawah. Sekaligus menandai kapan
+ * menu di atas berada di bagian terang, supaya warnanya menyesuaikan.
+ */
 export function SectionArrows() {
   const [edge, setEdge] = useState({ first: true, last: false });
 
   useEffect(() => {
+    const root = document.documentElement;
+    const over = (y: number) =>
+      [...document.querySelectorAll("[data-light]")].some((s) => {
+        const { top, bottom } = s.getBoundingClientRect();
+        return top <= y && bottom > y;
+      });
     const update = () => {
-      const list = sections();
-      const i = nearest(list);
-      setEdge((old) => (old.first === (i === 0) && old.last === (i === list.length - 1) ? old : { first: i === 0, last: i === list.length - 1 }));
+      root.classList.toggle("light-top", over(36));
+      root.classList.toggle("light-bottom", over(innerHeight - 60));
+      const now = edges();
+      setEdge((old) => (old.first === now.first && old.last === now.last ? old : now));
     };
     update();
     addEventListener("scroll", update, { passive: true });
-    return () => removeEventListener("scroll", update);
+    addEventListener("resize", update);
+    return () => {
+      removeEventListener("scroll", update);
+      removeEventListener("resize", update);
+      root.classList.remove("light-top", "light-bottom");
+    };
   }, []);
 
   return (
     <div className="arrows" role="group" aria-label={labels.sections}>
-      <button type="button" aria-label={labels.previousSection} aria-disabled={edge.first} onClick={() => move(-1)}>
-        <Chevron d="M5 12.5 10 7.5l5 5" />
+      <button type="button" className="-rotate-90" aria-label={labels.previousSection} aria-disabled={edge.first} onClick={() => step(-1)}>
+        <Arrow />
       </button>
-      <button type="button" aria-label={labels.nextSection} aria-disabled={edge.last} onClick={() => move(1)}>
-        <Chevron d="M5 7.5l5 5 5-5" />
+      <button type="button" className="rotate-90" aria-label={labels.nextSection} aria-disabled={edge.last} onClick={() => step(1)}>
+        <Arrow />
       </button>
     </div>
   );
 }
-
-const Chevron = ({ d }: { d: string }) => (
-  <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d={d} />
-  </svg>
-);
