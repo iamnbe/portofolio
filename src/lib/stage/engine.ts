@@ -1,10 +1,25 @@
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { createGlass, DROPS } from "./glass";
-import { buildCamera } from "./model";
+import { buildCamera, SCREEN_ASPECT } from "./model";
 import { frameOf, type SceneName } from "./scenes";
+import { blankScreen } from "./textures";
 
-export type StageHandle = { setClear: (clear: boolean) => void; pressShutter: () => void; dispose: () => void };
+export type Rect = { left: number; top: number; width: number; height: number };
+/** Gambar untuk layar kamera. Tanpa `src`, judulnya yang ditulis di layar. */
+export type ScreenSource = { title: string; note: string; src: string | null };
+
+export type StageHandle = {
+  /** Menyambungkan 3D ke panel halaman utama yang sedang tampil. */
+  mount: () => void;
+  unmount: () => void;
+  /** Langsung ke posisi scroll sekarang tanpa terbang melewati perhentian lain. */
+  jump: () => void;
+  setClear: (clear: boolean) => void;
+  pressShutter: () => void;
+  /** Letak layar kamera di jendela browser saat ini. */
+  screenRect: () => Rect;
+};
 
 const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n));
 const random = (min: number, max: number) => min + Math.random() * (max - min);
@@ -22,7 +37,7 @@ function dwell(position: number, count: number, reduced: boolean) {
  * Menghidupkan kanvas 3D dan panel teks. Scroll halaman tetap milik browser,
  * di sini posisinya hanya dibaca. Mengembalikan null kalau WebGL tidak tersedia.
  */
-export function createStage(canvas: HTMLCanvasElement): StageHandle | null {
+export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]): StageHandle | null {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
@@ -32,15 +47,28 @@ export function createStage(canvas: HTMLCanvasElement): StageHandle | null {
 
   const root = document.documentElement;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const sections = [...document.querySelectorAll<HTMLElement>("[data-scene]")];
-  const frames = sections.map((s) => frameOf(s.dataset.scene as SceneName));
-  const panels = sections.map((s) => {
-    const element = s.querySelector<HTMLElement>("[data-panel]")!;
-    return { element, side: element.dataset.panel === "right" ? 1 : -1 };
-  });
+  let sections: HTMLElement[] = [];
+  let frames: number[][] = [];
+  let panels: { element: HTMLElement; side: number }[] = [];
+  let firstProject = 0;
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-  const model = buildCamera(renderer, getComputedStyle(document.querySelector("h1") ?? document.body).fontFamily);
+  const font = getComputedStyle(root).getPropertyValue("--font-familjen") || "sans-serif";
+  const loader = new THREE.TextureLoader();
+  const pictures = screens.map(({ title, note, src }) => {
+    if (!src) return blankScreen(title, note, font);
+    const texture = loader.load(src, (t) => {
+      // Bagian bawah gambar dipotong sedikit supaya pas dengan bentuk layar.
+      const visible = t.image.width / t.image.height / SCREEN_ASPECT;
+      t.repeat.y = Math.min(1, visible);
+      t.offset.y = 1 - t.repeat.y;
+      drawn = -1;
+    });
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    return texture;
+  });
+  const model = buildCamera(renderer, font, pictures);
 
   /* Kanvas usapan: putih berarti sudah bersih. */
   const wipeCanvas = document.createElement("canvas");
@@ -138,6 +166,7 @@ export function createStage(canvas: HTMLCanvasElement): StageHandle | null {
     camera.setViewOffset(width, viewHeight, -shift * width * (mobile ? 0.24 : 1), 0, width, height);
 
     model.ring.rotation.z = ringAngle;
+    model.screen.show(position - firstProject);
     model.filters.forEach(({ group, set }, n) => {
       group.position.set(spread * (n - 1) * 1.02, -0.02 + spread * (n === 1 ? 0.42 : -0.3), 2.15 + n * 0.62 * (1 - spread) + spread * n * 0.12);
       group.rotation.y = spread * (n - 1) * -0.3;
@@ -187,19 +216,18 @@ export function createStage(canvas: HTMLCanvasElement): StageHandle | null {
     rub(x, y);
   };
 
-  const listeners = new AbortController();
-  const on = { signal: listeners.signal, passive: true };
-  addEventListener("pointermove", (e) => e.pointerType === "mouse" && userRub(e.clientX, e.clientY), on);
+  const on = { passive: true };
+  addEventListener("pointermove", (e) => void (e.pointerType === "mouse" && userRub(e.clientX, e.clientY)), on);
   addEventListener("touchstart", (e) => { last = null; userRub(e.touches[0].clientX, e.touches[0].clientY); }, on);
   addEventListener("touchmove", (e) => userRub(e.touches[0].clientX, e.touches[0].clientY), on);
   root.addEventListener("pointerleave", () => void (last = null), on);
   addEventListener("resize", resize, on);
   /* Pengguna keyboard: saat fokus masuk ke panel lain, halaman ikut ke sana. */
-  sections.forEach((section, i) =>
-    section.addEventListener("focusin", () => {
-      if (Math.abs(scrollPosition() - i) > 0.3) scrollTo({ top: section.offsetTop + section.offsetHeight / 2 - innerHeight / 2 });
-    }, on),
-  );
+  document.addEventListener("focusin", (e) => {
+    const i = sections.findIndex((s) => s.contains(e.target as Node));
+    if (i < 0 || Math.abs(scrollPosition() - i) < 0.3) return;
+    scrollTo({ top: sections[i].offsetTop + sections[i].offsetHeight / 2 - innerHeight / 2 });
+  });
 
   /* ---------- Tetes yang mengalir ---------- */
 
@@ -222,7 +250,10 @@ export function createStage(canvas: HTMLCanvasElement): StageHandle | null {
 
   /** Kalau perangkat kewalahan, ketajaman 3D diturunkan supaya gerakannya tetap halus. */
   let slowFrames = 0;
+  let settledAt = 0;
   function adaptQuality(deltaMs: number) {
+    // Detik-detik pertama selalu tersendat karena halaman masih memuat, jadi belum dihitung.
+    if (performance.now() < settledAt || deltaMs > 250) return;
     slowFrames = clamp(slowFrames + (deltaMs > 26 ? 1 : -0.5), 0, 45);
     if (slowFrames < 45 || quality <= 0.5) return;
     slowFrames = 0;
@@ -232,7 +263,7 @@ export function createStage(canvas: HTMLCanvasElement): StageHandle | null {
 
   let refog = 0;
   function tick(time: number, deltaMs: number) {
-    if (document.hidden) return;
+    if (document.hidden || !sections.length) return;
     const dt = Math.min(0.05, deltaMs / 1000);
     adaptQuality(deltaMs);
     const goal = scrollPosition();
@@ -267,10 +298,31 @@ export function createStage(canvas: HTMLCanvasElement): StageHandle | null {
   }
 
   resize();
-  root.classList.add("stage-on");
-  gsap.ticker.add(tick);
 
   return {
+    mount() {
+      sections = [...document.querySelectorAll<HTMLElement>("[data-scene]")];
+      frames = sections.map((s) => frameOf(s.dataset.scene as SceneName));
+      panels = sections.map((s) => {
+        const element = s.querySelector<HTMLElement>("[data-panel]")!;
+        return { element, side: element.dataset.panel === "right" ? 1 : -1 };
+      });
+      firstProject = Math.max(0, sections.findIndex((s) => s.dataset.scene === "project-1"));
+      current = drawn = -1;
+      settledAt = performance.now() + 2500;
+      root.classList.add("stage-on");
+      gsap.ticker.add(tick);
+      tick(gsap.ticker.time, 16);
+    },
+    unmount() {
+      gsap.ticker.remove(tick);
+      sections = [];
+      root.classList.remove("stage-on");
+    },
+    jump() {
+      current = -1;
+      tick(gsap.ticker.time, 16);
+    },
     setClear(value) {
       clear = value;
       dirty = true;
@@ -279,28 +331,14 @@ export function createStage(canvas: HTMLCanvasElement): StageHandle | null {
     pressShutter() {
       gsap.to(model.shutter.position, { y: 0.97, duration: 0.09, repeat: 1, yoyo: true, onUpdate: () => void (drawn = -1) });
     },
-    dispose() {
-      gsap.ticker.remove(tick);
-      demo.kill();
-      listeners.abort();
-      root.classList.remove("stage-on");
-      root.classList.add("light-scene");
-      panels.forEach(({ element }) => {
-        element.removeAttribute("style");
-        element.removeAttribute("data-active");
-      });
-      model.scene.traverse((object) => {
-        if (!(object instanceof THREE.Mesh)) return;
-        object.geometry.dispose();
-        for (const material of [object.material].flat()) {
-          material.map?.dispose();
-          material.dispose();
-        }
-      });
-      model.scene.environment?.dispose();
-      wipeTexture.dispose();
-      glass.dispose();
-      renderer.dispose();
+    screenRect() {
+      camera.updateMatrixWorld();
+      const points = model.screen.corners.map((corner) => corner.clone().project(camera));
+      const xs = points.map((p) => ((p.x + 1) / 2) * width);
+      const ys = points.map((p) => ((1 - p.y) / 2) * height);
+      const left = Math.min(...xs);
+      const top = Math.min(...ys);
+      return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
     },
   };
 }

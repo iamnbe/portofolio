@@ -1,20 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { StageHandle } from "@/lib/stage/engine";
+import { usePathname } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { labels, projects } from "@/content/site";
+import { coverUrl } from "@/lib/assets";
+import { stage } from "@/lib/stage/current";
 import { canRender3D } from "@/lib/stage/support";
 
 /**
- * Kanvas 3D di belakang halaman. Halaman tampil dulu dengan gambar diam,
+ * Kanvas 3D di belakang halaman utama. Halaman tampil dulu dengan gambar diam,
  * lalu Three.js dimuat setelah browser selesai dengan hal yang lebih penting.
+ * Komponen ini ada di layout, jadi 3D tidak dibuat ulang saat berpindah halaman.
  */
-export function Stage({ wipe, fog }: { wipe: string; fog: string }) {
+export function Stage() {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const handle = useRef<StageHandle | null>(null);
+  const home = usePathname() === "/";
   const [ready, setReady] = useState(false);
   const [clear, setClear] = useState(false);
 
   useEffect(() => {
+    if (!home || ready) return;
     let cancelled = false;
     const showStill = () => document.documentElement.classList.add("stage-off");
     const start = async () => {
@@ -22,8 +27,11 @@ export function Stage({ wipe, fog }: { wipe: string; fog: string }) {
       const { createStage } = await import("@/lib/stage/engine");
       await document.fonts.ready;
       if (cancelled || !canvas.current) return;
-      handle.current = createStage(canvas.current);
-      if (handle.current) setReady(true);
+      stage.current ??= createStage(
+        canvas.current,
+        projects.map((p) => ({ title: p.title, note: labels.noScreens, src: coverUrl(p) })),
+      );
+      if (stage.current) setReady(true);
       else showStill();
     };
     const whenIdle = () =>
@@ -33,25 +41,29 @@ export function Stage({ wipe, fog }: { wipe: string; fog: string }) {
     return () => {
       cancelled = true;
       window.removeEventListener("load", whenIdle);
-      handle.current?.dispose();
-      handle.current = null;
     };
-  }, []);
+  }, [home, ready]);
+
+  useLayoutEffect(() => {
+    if (!home || !ready) return;
+    stage.current?.mount();
+    return () => stage.current?.unmount();
+  }, [home, ready]);
 
   return (
     <>
-      <div className="poster" aria-hidden="true" />
+      <div className={`poster ${home ? "" : "invisible"}`} aria-hidden="true" />
       <canvas ref={canvas} aria-hidden="true" className={`stage ${ready ? "opacity-100" : "opacity-0"}`} />
-      {ready && (
+      {ready && home && (
         <button
           type="button"
-          className="wipe-button"
+          className="chip wipe-button"
           onClick={() => {
-            handle.current?.setClear(!clear);
+            stage.current?.setClear(!clear);
             setClear(!clear);
           }}
         >
-          {clear ? fog : wipe}
+          {clear ? labels.fog : labels.wipe}
         </button>
       )}
     </>

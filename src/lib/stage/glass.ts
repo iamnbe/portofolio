@@ -148,8 +148,5 @@ export function createGlass(renderer: THREE.WebGLRenderer, wipeMap: THREE.Textur
       blurPass(ping, pong, 0, 1.2);
     },
     present: () => pass(composite, null),
-    dispose() {
-      for (const item of [full, ping, pong, noise, blur, composite, quad.geometry]) item.dispose();
-    },
   };
 }

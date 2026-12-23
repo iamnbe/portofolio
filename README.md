@@ -15,7 +15,10 @@ Buka http://localhost:3000.
 
 ## Mengubah isi
 
-- Semua teks: `src/content/site.ts`
+- Semua teks dan data proyek: `src/content/site.ts`
+- Tangkapan layar proyek: `public/projects/<slug>/`, lalu daftarkan di `shots`
+- Foto galeri: `public/gallery/`, lalu daftarkan di `gallery.photos`
+- CV: taruh PDF di `public/`, lalu isi `contact.cv`
 - Sudut pandang, warna, dan embun tiap bagian: `src/lib/stage/scenes.ts`
 - Gambar saat link dibagikan: `public/og.jpg`
 - Gambar diam sebelum 3D muncul: `public/poster.webp` dan `public/poster-hp.webp`

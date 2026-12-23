@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Familjen_Grotesk, Hanken_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
-import { site } from "@/content/site";
+import { Nav } from "@/components/Nav";
+import { Stage } from "@/components/Stage";
+import { labels, site } from "@/content/site";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -30,7 +32,14 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`light-scene ${display.variable} ${body.variable}`} suppressHydrationWarning>
-      <body>{children}</body>
+      <body>
+        <a href="#content" className="skip-link">
+          {labels.skip}
+        </a>
+        <Nav />
+        <Stage />
+        {children}
+      </body>
     </html>
   );
 }

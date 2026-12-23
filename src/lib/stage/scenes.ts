@@ -5,9 +5,10 @@
 
 export type SceneName =
   | "hero" | "about"
-  | "project-1" | "project-2" | "project-3" | "project-4"
+  | "project-1" | "project-2" | "project-3" | "project-4" | "project-5" | "project-6"
   | "gallery"
   | "career-1" | "career-2" | "career-3" | "career-4"
+  | "skills"
   | "contact";
 
 type Hex = `#${string}`;
@@ -38,15 +39,18 @@ export const scenes: Record<SceneName, Scene> = {
   hero: { azimuth: 32, elevation: 11, distance: 11, target: [0, 0.1, 0.7], shift: 0.2, year: 2022, fog: 0.95, filters: 1, spread: 0, from: "#d6d7d8", to: "#9fa3a6", mist: "#e6e7e8", text: "dark" },
   about: { azimuth: -42, elevation: 20, distance: 8, target: [0, 0.1, 0.5], shift: -0.215, year: 2022, fog: 0.4, filters: 0, spread: 0, from: "#c6c8ca", to: "#8d9295", mist: "#dcdedf", text: "dark" },
   "project-1": { azimuth: -168, elevation: 6, distance: 7.8, target: [-0.1, -0.05, -0.5], shift: 0.215, year: 2022, fog: 0.16, filters: 0, spread: 0, from: "#1b1c1e", to: "#3a3d40", mist: "#7f8386", text: "light" },
-  "project-2": { azimuth: -174, elevation: 3, distance: 7.4, target: [-0.1, -0.05, -0.5], shift: -0.18, year: 2022, fog: 0.16, filters: 0, spread: 0, from: "#161719", to: "#46494c", mist: "#83878a", text: "light" },
-  "project-3": { azimuth: -184, elevation: 3, distance: 7.4, target: [-0.1, -0.05, -0.5], shift: 0.215, year: 2022, fog: 0.16, filters: 0, spread: 0, from: "#202224", to: "#363a3c", mist: "#7b8083", text: "light" },
-  "project-4": { azimuth: -192, elevation: 6, distance: 7.8, target: [-0.1, -0.05, -0.5], shift: -0.18, year: 2022, fog: 0.16, filters: 0, spread: 0, from: "#191a1c", to: "#4a4d50", mist: "#878b8e", text: "light" },
+  "project-2": { azimuth: -173, elevation: 3, distance: 7.4, target: [-0.1, -0.05, -0.5], shift: -0.18, year: 2022, fog: 0.16, filters: 0, spread: 0, from: "#161719", to: "#46494c", mist: "#83878a", text: "light" },
+  "project-3": { azimuth: -178, elevation: 4, distance: 7.4, target: [-0.1, -0.05, -0.5], shift: 0.215, year: 2022, fog: 0.16, filters: 0, spread: 0, from: "#202224", to: "#363a3c", mist: "#7b8083", text: "light" },
+  "project-4": { azimuth: -183, elevation: 3, distance: 7.4, target: [-0.1, -0.05, -0.5], shift: -0.18, year: 2022, fog: 0.16, filters: 0, spread: 0, from: "#191a1c", to: "#4a4d50", mist: "#878b8e", text: "light" },
+  "project-5": { azimuth: -188, elevation: 3, distance: 7.4, target: [-0.1, -0.05, -0.5], shift: 0.215, year: 2022, fog: 0.16, filters: 0, spread: 0, from: "#1d1e20", to: "#3e4144", mist: "#7d8285", text: "light" },
+  "project-6": { azimuth: -193, elevation: 6, distance: 7.8, target: [-0.1, -0.05, -0.5], shift: -0.18, year: 2022, fog: 0.16, filters: 0, spread: 0, from: "#17181a", to: "#45484b", mist: "#82868a", text: "light" },
   gallery: { azimuth: -354, elevation: 4, distance: 6.4, target: [0, 0, 1.5], shift: 0.215, year: 2022, fog: 0.95, filters: 1, spread: 1, from: "#131416", to: "#3c4043", mist: "#777c80", text: "light" },
-  "career-1": { azimuth: -352, elevation: 47, distance: 3.9, target: [0, 0.85, 0.95], shift: -0.215, year: 2022, fog: 0.2, filters: 0, spread: 1, from: "#1e1f21", to: "#45484a", mist: "#84888b", text: "light" },
-  "career-2": { azimuth: -354, elevation: 46, distance: 3.7, target: [0, 0.85, 0.95], shift: 0.215, year: 2023, fog: 0.2, filters: 0, spread: 1, from: "#17181a", to: "#3a3e41", mist: "#7d8285", text: "light" },
-  "career-3": { azimuth: -364, elevation: 46, distance: 3.7, target: [0, 0.85, 0.95], shift: -0.215, year: 2025, fog: 0.2, filters: 0, spread: 1, from: "#1c1d1f", to: "#4a4d4f", mist: "#868a8d", text: "light" },
-  "career-4": { azimuth: -368, elevation: 47, distance: 3.9, target: [0, 0.85, 0.95], shift: 0.215, year: 2026, fog: 0.2, filters: 0, spread: 1, from: "#151618", to: "#3e4245", mist: "#7e8386", text: "light" },
-  contact: { azimuth: -322, elevation: 38, distance: 5.4, target: [1.2, 0.75, 0.1], shift: -0.215, year: 2026, fog: 0.6, filters: 0, spread: 0, from: "#cfd1d2", to: "#979c9f", mist: "#e2e3e4", text: "dark" },
+  "career-1": { azimuth: -352, elevation: 47, distance: 3.9, target: [0, 0.85, 0.95], shift: -0.27, year: 2022, fog: 0.2, filters: 0, spread: 1, from: "#1e1f21", to: "#45484a", mist: "#84888b", text: "light" },
+  "career-2": { azimuth: -354, elevation: 46, distance: 3.7, target: [0, 0.85, 0.95], shift: 0.27, year: 2023, fog: 0.2, filters: 0, spread: 1, from: "#17181a", to: "#3a3e41", mist: "#7d8285", text: "light" },
+  "career-3": { azimuth: -364, elevation: 46, distance: 3.7, target: [0, 0.85, 0.95], shift: -0.27, year: 2025, fog: 0.2, filters: 0, spread: 1, from: "#1c1d1f", to: "#4a4d4f", mist: "#868a8d", text: "light" },
+  "career-4": { azimuth: -368, elevation: 47, distance: 3.9, target: [0, 0.85, 0.95], shift: 0.27, year: 2026, fog: 0.2, filters: 0, spread: 1, from: "#151618", to: "#3e4245", mist: "#7e8386", text: "light" },
+  skills: { azimuth: -338, elevation: 9, distance: 8, target: [0, 0, 0.2], shift: -0.215, year: 2026, fog: 0.2, filters: 0, spread: 0, from: "#1a1b1d", to: "#474a4d", mist: "#82868a", text: "light" },
+  contact: { azimuth: -322, elevation: 38, distance: 5.4, target: [1.2, 0.75, 0.1], shift: 0.3, year: 2026, fog: 0.6, filters: 0, spread: 0, from: "#cfd1d2", to: "#979c9f", mist: "#e2e3e4", text: "dark" },
 };
 
 /** Jarak antartahun di ring lensa, sebagai bagian dari satu putaran. */

@@ -19,7 +19,7 @@
     color: #f4f5f6;
     transition: color 0.7s;
   }
-  .light-scene main {
+  .light-scene .home {
     color: #17191a;
   }
   :focus-visible {
@@ -97,7 +97,7 @@
     border-radius: 20px;
     background:
       linear-gradient(135deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.01) 45%, rgb(255 255 255 / 0.05)),
-      rgb(22 24 26 / 0.2);
+      rgb(22 24 26 / 0.34);
     backdrop-filter: blur(7px);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.22),
@@ -124,33 +124,220 @@
   .section-title {
     font-size: clamp(34px, 4.1vw, 62px);
   }
+  .section-title-small {
+    font-size: clamp(30px, 3.2vw, 48px);
+  }
   .hero-intro {
     margin-top: 26px;
     width: fit-content;
     max-width: 27em;
   }
 
+  /* Tombol. Warna mengikuti terang gelapnya adegan. */
+  .button,
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 8px 22px;
+    line-height: 1.25;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.25s;
+  }
+  .button {
+    background: #eef0f1;
+    color: #17191a;
+  }
+  .button:hover {
+    background: #fff;
+  }
+  .light-scene .home .button {
+    background: #35566a;
+    color: #fff;
+  }
+  .light-scene .home .button:hover {
+    background: #28475a;
+  }
+  .chip {
+    min-height: 44px;
+    padding: 0 16px;
+    background: rgb(20 24 28 / 0.72);
+    color: #fff;
+    font-size: 15px;
+    backdrop-filter: blur(8px);
+  }
+  .chip:hover {
+    background: rgb(20 24 28 / 0.92);
+  }
   .wipe-button {
     position: fixed;
     right: var(--gutter);
     bottom: 20px;
     z-index: 3;
+  }
+  .text-link {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 16px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+  }
+  .text-link:hover {
+    text-decoration-thickness: 2px;
+  }
+  .small {
+    font-size: 15px;
+  }
+
+  .site-nav {
+    position: fixed;
+    top: 14px;
+    right: var(--gutter);
+    z-index: 4;
+    display: flex;
+    padding: 0 6px;
     border-radius: 12px;
     background: rgb(20 24 28 / 0.72);
     color: #fff;
     font-size: 15px;
     font-weight: 600;
     backdrop-filter: blur(8px);
-    cursor: pointer;
-    transition: background-color 0.25s;
   }
-  .wipe-button:hover {
-    background: rgb(20 24 28 / 0.9);
+  .site-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
   }
+  .site-nav a:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  /* Halaman detail proyek dan galeri. */
+  .dark-page {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    background: linear-gradient(170deg, #17181a, #26282b);
+    color: #eceeef;
+    animation: page-in 0.6s ease-out;
+  }
+  .page-width {
+    max-width: calc(1160px + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: 14px var(--gutter) 80px;
+  }
+  .back-link {
+    margin-bottom: 14px;
+    background: rgb(255 255 255 / 0.12);
+  }
+  .back-link:hover {
+    background: rgb(255 255 255 / 0.22);
+  }
+  .cover {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 2.08 / 1.18;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #1d1f21;
+  }
+  .cover .to-be-added {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: auto;
+    border-radius: 16px;
+  }
+  .project-title {
+    font-size: clamp(38px, 6vw, 84px);
+  }
+  .lead {
+    font-size: clamp(18px, 1.6vw, 21px);
+  }
+  .fact-label {
+    font-weight: 600;
+    color: #a9c0cc;
+  }
+  .shot {
+    height: auto;
+    border-radius: 16px;
+  }
+  iframe.shot {
+    width: 100%;
+  }
+  .to-be-added {
+    width: fit-content;
+    padding: 6px 12px;
+    border: 1.5px dashed #7d8488;
+    border-radius: 8px;
+    color: #c3c8cb;
+    font-size: 15px;
+  }
+  .slot {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    border-radius: 16px;
+  }
+  .photo-grid {
+    columns: 2;
+    column-gap: 24px;
+  }
+  .photo-grid > * {
+    width: 100%;
+    margin-bottom: 24px;
+    break-inside: avoid;
+  }
+  .next-project {
+    display: grid;
+    gap: 6px;
+    margin-top: 88px;
+    padding-top: 28px;
+    border-top: 1px solid rgb(255 255 255 / 0.2);
+  }
+  .next-project:hover .section-title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 8px;
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Galeri terbuka seperti diafragma lensa. */
+  .iris {
+    animation: iris 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  @keyframes iris {
+    from {
+      clip-path: circle(0 at 68% 50vh);
+    }
+    to {
+      clip-path: circle(150vmax at 68% 50vh);
+    }
+  }
+
+  /* Gambar yang melayang antara layar kamera dan halaman detail. */
+  .morph {
+    position: fixed;
+    z-index: 5;
+    border-radius: 4px;
+    background: #1d1f21 top / cover no-repeat;
+    pointer-events: none;
+  }
+  .morphing .cover {
+    opacity: 0;
+  }
+
   .skip-link {
     position: fixed;
     left: var(--gutter);
@@ -221,6 +408,15 @@
     }
     .hero-intro {
       margin-top: 16px;
+    }
+    .section-title {
+      font-size: 32px;
+    }
+    .section-title-small {
+      font-size: 28px;
+    }
+    .photo-grid {
+      columns: 1;
     }
     .poster {
       background-image: url("/poster-hp.webp"), linear-gradient(100deg, #d6d7d8, #9fa3a6);

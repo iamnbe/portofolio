@@ -167,3 +167,21 @@ export const mistNoise = () =>
     },
     true,
   );
+
+/** Isi layar kamera untuk proyek yang belum punya tangkapan layar. */
+export const blankScreen = (title: string, note: string, font: string) =>
+  paint(900, 510, (c, w, h) => {
+    c.fillStyle = "#1d1f21";
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = "#5c6164";
+    c.lineWidth = 3;
+    c.setLineDash([14, 12]);
+    c.strokeRect(34, 34, w - 68, h - 68);
+    c.fillStyle = "#e4e6e7";
+    c.textAlign = "center";
+    c.font = `600 54px ${font}`;
+    c.fillText(title, w / 2, h / 2 - 8, w - 130);
+    c.fillStyle = "#a9aeb1";
+    c.font = "400 30px sans-serif";
+    c.fillText(note, w / 2, h / 2 + 50);
+  });
