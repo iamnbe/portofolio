@@ -5,7 +5,6 @@ import { ShutterLink } from "@/components/ShutterLink";
 import { Typed } from "@/components/Typed";
 import { about, career, contact, gallery, hero, labels, projects, site, skills } from "@/content/site";
 import { coverUrl } from "@/lib/assets";
-import type { SceneName } from "@/lib/stage/scenes";
 
 /** Sisi teks bergantian supaya panel dan kamera 3D selalu bertukar tempat. */
 const sideOf = (index: number) => (index % 2 === 0 ? "left" : "right");
@@ -30,7 +29,7 @@ export default function Home() {
       </Section>
 
       {projects.map((project, i) => (
-        <Section key={project.slug} id={project.slug} scene={`project-${i + 1}` as SceneName} side={sideOf(i)}>
+        <Section key={project.slug} id={project.slug} scene={`project-${i + 1}`} side={sideOf(i)}>
           <article className="glass">
             <h2 className="section-title">{project.title}</h2>
             <p className="mt-4">
@@ -58,7 +57,7 @@ export default function Home() {
       </Section>
 
       {career.map((job, i) => (
-        <Section key={job.title} scene={`career-${i + 1}` as SceneName} side={sideOf(i + 1)} id={i === 0 ? "experience" : undefined}>
+        <Section key={job.title} scene={`career-${i + 1}`} side={sideOf(i + 1)} id={i === 0 ? "experience" : undefined}>
           <div className="glass">
             <h2 className="section-title section-title-small">{job.title}</h2>
             <p className="small mt-3">{job.period}</p>

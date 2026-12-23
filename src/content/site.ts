@@ -181,12 +181,12 @@ export const gallery = {
 /* Pengalaman dan keahlian                                             */
 /* ------------------------------------------------------------------ */
 
-/** Tahun yang diputar ke atas di ring lensa diatur di src/lib/stage/scenes.ts (career-1 sampai career-4). */
+/** `year` adalah tahun yang diputar ke atas di ring lensa kamera. */
 export const career = [
-  { title: "Universitas Multimedia Nusantara", period: "2022 to 2026", body: "Bachelor's degree in Informatics." },
-  { title: "UMN Documentation", period: "November 2023 to November 2024", body: "Photographer, videographer, and operator." },
-  { title: "Alfamart", period: "June to December 2025", body: "Full Stack Developer. Built the Opname module for the department that manages store buildings." },
-  { title: "Alfamidi", period: "Since November 2026", body: "Location Data and Information Specialist. I build internal web apps and KPI dashboards that follow new stores from site survey to grand opening." },
+  { title: "Universitas Multimedia Nusantara", year: 2022, period: "2022 to 2026", body: "Bachelor's degree in Informatics." },
+  { title: "UMN Documentation", year: 2023, period: "November 2023 to November 2024", body: "Photographer, videographer, and operator." },
+  { title: "Alfamart", year: 2025, period: "June to December 2025", body: "Full Stack Developer. Built the Opname module for the department that manages store buildings." },
+  { title: "Alfamidi", year: 2026, period: "Since November 2026", body: "Location Data and Information Specialist. I build internal web apps and KPI dashboards that follow new stores from site survey to grand opening." },
 ];
 
 export const skills = {
