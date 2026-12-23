@@ -1,0 +1,238 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-display: var(--font-familjen), system-ui, sans-serif;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    --gutter: max(5vw, 16px);
+  }
+  body {
+    background: #d6d7d8;
+    font-size: 17px;
+    line-height: 1.55;
+    overflow-x: clip;
+  }
+  main {
+    color: #f4f5f6;
+    transition: color 0.7s;
+  }
+  .light-scene main {
+    color: #17191a;
+  }
+  :focus-visible {
+    outline: 3px solid #35566a;
+    outline-offset: 3px;
+  }
+  main:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  /* Latar: gambar diam dulu, lalu kanvas 3D menutupinya. */
+  .poster,
+  .stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .poster {
+    z-index: -2;
+    background: url("/poster.webp") center / cover, linear-gradient(100deg, #d6d7d8, #9fa3a6);
+  }
+  .stage {
+    z-index: -1;
+    transition: opacity 0.9s ease-out;
+  }
+
+  /* Perhentian scroll dan panelnya. */
+  .scene {
+    min-height: 130vh;
+    padding: 20vh var(--gutter);
+  }
+  .panel {
+    width: min(36%, 31em);
+  }
+  .panel-wide {
+    width: min(44%, 48em);
+  }
+  .panel-right {
+    margin-left: auto;
+  }
+  .scene:first-child .panel,
+  .stage-on .panel {
+    position: fixed;
+    z-index: 1;
+    left: var(--gutter);
+    top: 50%;
+    translate: 0 -50%;
+    will-change: transform, opacity;
+  }
+  /* Tanpa WebGL halaman menjadi halaman biasa: semua panel mengalir ke bawah. */
+  .stage-off .scene {
+    display: grid;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .stage-off .scene:first-child .panel {
+    position: static;
+    translate: none;
+  }
+  .stage-on .panel-right {
+    left: auto;
+    right: var(--gutter);
+  }
+  .stage-on .panel:not([data-active]) {
+    pointer-events: none;
+  }
+
+  .glass {
+    padding: clamp(20px, 2.3vw, 34px);
+    border: 1px solid;
+    border-color: rgb(255 255 255 / 0.3) rgb(255 255 255 / 0.1) rgb(255 255 255 / 0.1) rgb(255 255 255 / 0.3);
+    border-radius: 20px;
+    background:
+      linear-gradient(135deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.01) 45%, rgb(255 255 255 / 0.05)),
+      rgb(22 24 26 / 0.2);
+    backdrop-filter: blur(7px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.22),
+      0 20px 50px -28px rgb(0 0 0 / 0.28);
+    font-size: clamp(16px, 1.35vw, 19px);
+    transition: background-color 0.7s;
+  }
+  .light-scene .glass {
+    background-color: rgb(255 255 255 / 0.07);
+    border-color: rgb(255 255 255 / 0.75) rgb(255 255 255 / 0.35) rgb(255 255 255 / 0.35) rgb(255 255 255 / 0.75);
+  }
+
+  .hero-title,
+  .section-title {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  .hero-title {
+    font-size: clamp(42px, 7.4vw, 108px);
+  }
+  .section-title {
+    font-size: clamp(34px, 4.1vw, 62px);
+  }
+  .hero-intro {
+    margin-top: 26px;
+    width: fit-content;
+    max-width: 27em;
+  }
+
+  .wipe-button {
+    position: fixed;
+    right: var(--gutter);
+    bottom: 20px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    background: rgb(20 24 28 / 0.72);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    transition: background-color 0.25s;
+  }
+  .wipe-button:hover {
+    background: rgb(20 24 28 / 0.9);
+  }
+  .skip-link {
+    position: fixed;
+    left: var(--gutter);
+    top: -80px;
+    z-index: 4;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #17191a;
+    color: #fff;
+  }
+  .skip-link:focus {
+    top: 14px;
+  }
+
+  /* Efek mengetik: tiap huruf memudar masuk sesuai urutannya, dengan kursor tipis di huruf terakhir. */
+  .typed i {
+    position: relative;
+    font-style: normal;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .panel-wide .typed i,
+    .stage-on [data-active="typed"] .typed i {
+      animation: type-in 0.32s ease-out calc(0.35s + var(--i) * 22ms) both;
+    }
+    .panel-wide .typed i::after,
+    .stage-on [data-active="typed"] .typed i::after {
+      content: "";
+      position: absolute;
+      left: calc(100% + 2px);
+      top: 0.1em;
+      width: 1.5px;
+      height: 1.05em;
+      background: currentColor;
+      opacity: 0;
+      animation: caret 66ms steps(1) calc(0.35s + var(--i) * 22ms);
+    }
+    .stage-on [data-active="waiting"] .typed i {
+      opacity: 0;
+    }
+  }
+  @keyframes type-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes caret {
+    from,
+    to {
+      opacity: 0.8;
+    }
+  }
+
+  /* HP: kamera di atas, teks di bawah. */
+  @media (max-width: 760px) {
+    .panel,
+    .panel-wide {
+      width: calc(100% - 2 * var(--gutter));
+    }
+    .scene:first-child .panel,
+    .stage-on .panel {
+      top: auto;
+      bottom: 84px;
+      translate: none;
+    }
+    .glass {
+      padding: 18px;
+      border-radius: 16px;
+    }
+    .hero-intro {
+      margin-top: 16px;
+    }
+    .poster {
+      background-image: url("/poster-hp.webp"), linear-gradient(100deg, #d6d7d8, #9fa3a6);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
