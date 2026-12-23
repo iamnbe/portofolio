@@ -51,7 +51,7 @@
 
   /* Perhentian scroll dan panelnya. */
   .scene {
-    min-height: 130vh;
+    min-height: 100vh;
     padding: 20vh var(--gutter);
   }
   .panel {
@@ -88,6 +88,17 @@
   }
   .stage-on .panel:not([data-active]) {
     pointer-events: none;
+    will-change: auto;
+  }
+  /* Kaca buram mahal digambar, jadi hanya panel yang sedang tampil yang memakainya. */
+  .stage-on .panel:not([data-active]) .glass {
+    backdrop-filter: none;
+  }
+  .stage-on .glass {
+    max-height: calc(100dvh - 148px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
 
   .glass {
@@ -172,11 +183,45 @@
   .chip:hover {
     background: rgb(20 24 28 / 0.92);
   }
-  .wipe-button {
+  .stage-controls {
     position: fixed;
     right: var(--gutter);
     bottom: 20px;
     z-index: 3;
+    display: flex;
+    gap: 8px;
+  }
+  .arrows {
+    display: flex;
+    border-radius: 12px;
+    background: rgb(20 24 28 / 0.72);
+    color: #fff;
+    backdrop-filter: blur(8px);
+  }
+  .arrows button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background-color 0.25s;
+  }
+  .arrows button:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+  .arrows svg {
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  .arrows button:active svg {
+    transform: scale(0.86);
+  }
+  .arrows [aria-disabled="true"] {
+    cursor: default;
+    background: none;
+  }
+  .arrows [aria-disabled="true"] svg {
+    opacity: 0.35;
   }
   .text-link {
     display: inline-flex;
@@ -360,7 +405,7 @@
   @media (prefers-reduced-motion: no-preference) {
     .panel-wide .typed i,
     .stage-on [data-active="typed"] .typed i {
-      animation: type-in 0.32s ease-out calc(0.35s + var(--i) * 22ms) both;
+      animation: type-in 0.32s ease-out calc(0.35s + var(--i) * 22ms) backwards;
     }
     .panel-wide .typed i::after,
     .stage-on [data-active="typed"] .typed i::after {
@@ -370,23 +415,22 @@
       top: 0.1em;
       width: 1.5px;
       height: 1.05em;
-      background: currentColor;
-      opacity: 0;
       animation: caret 66ms steps(1) calc(0.35s + var(--i) * 22ms);
     }
     .stage-on [data-active="waiting"] .typed i {
-      opacity: 0;
+      color: transparent;
     }
   }
+  /* Memudarkan warna, bukan opacity: opacity membuat satu lapisan gambar untuk setiap huruf dan gerakannya jadi berat. */
   @keyframes type-in {
     from {
-      opacity: 0;
+      color: transparent;
     }
   }
   @keyframes caret {
     from,
     to {
-      opacity: 0.8;
+      background: rgb(128 140 148);
     }
   }
 

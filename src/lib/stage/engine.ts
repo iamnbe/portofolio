@@ -2,6 +2,7 @@ import { gsap } from "gsap";
 import * as THREE from "three";
 import { createGlass, DROPS } from "./glass";
 import { buildCamera, SCREEN_ASPECT } from "./model";
+import { listenForSteps, type Step } from "./pager";
 import { frameOf, type SceneName } from "./scenes";
 import { blankScreen } from "./textures";
 
@@ -13,6 +14,8 @@ export type StageHandle = {
   /** Menyambungkan 3D ke panel halaman utama yang sedang tampil. */
   mount: () => void;
   unmount: () => void;
+  /** Meluncur ke perhentian lain. Mengembalikan false kalau sudah di ujung. */
+  go: (step: Step) => boolean;
   /** Langsung ke posisi scroll sekarang tanpa terbang melewati perhentian lain. */
   jump: () => void;
   setClear: (clear: boolean) => void;
@@ -24,18 +27,13 @@ export type StageHandle = {
 const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n));
 const random = (min: number, max: number) => min + Math.random() * (max - min);
 
-/** Diam sebentar di tiap perhentian supaya teks sempat dibaca, lalu meluncur halus ke berikutnya. */
-function dwell(position: number, count: number, reduced: boolean) {
-  const i = clamp(Math.floor(position), 0, Math.max(0, count - 2));
-  const f = position - i;
-  if (reduced) return i + (f < 0.5 ? 0 : 1);
-  const t = clamp((f - 0.16) / 0.68);
-  return i + t * t * t * (t * (t * 6 - 15) + 10);
-}
+/** Kecepatan luncuran antarperhentian. Angka lebih kecil berarti lebih lambat dan lembut. */
+const GLIDE = 5.6;
 
 /**
- * Menghidupkan kanvas 3D dan panel teks. Scroll halaman tetap milik browser,
- * di sini posisinya hanya dibaca. Mengembalikan null kalau WebGL tidak tersedia.
+ * Menghidupkan kanvas 3D dan panel teks. Semua yang tampil menempel di layar, jadi posisi scroll
+ * halaman cukup langsung dipindah ke perhentian tujuan, lalu 3D dan panel meluncur menyusul
+ * dengan gerakan pegas. Mengembalikan null kalau WebGL tidak tersedia.
  */
 export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]): StageHandle | null {
   let renderer: THREE.WebGLRenderer;
@@ -62,6 +60,8 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
       const visible = t.image.width / t.image.height / SCREEN_ASPECT;
       t.repeat.y = Math.min(1, visible);
       t.offset.y = 1 - t.repeat.y;
+      // Dikirim ke kartu grafis sekarang, supaya tidak tersendat saat gambarnya pertama kali tampil.
+      renderer.initTexture(t);
       drawn = -1;
     });
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -69,6 +69,7 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
     return texture;
   });
   const model = buildCamera(renderer, font, pictures);
+  renderer.compile(model.scene, camera);
 
   /* Kanvas usapan: putih berarti sudah bersih. */
   const wipeCanvas = document.createElement("canvas");
@@ -80,8 +81,13 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
   let width = 0;
   let height = 0;
   let mobile = false;
+  /** Perhentian tujuan, posisi yang sedang tampil, dan kecepatannya. */
+  let index = 0;
   let current = -1;
+  let velocity = 0;
+  let glide = GLIDE;
   let lagged = 0;
+  let mountedAt = 0;
   let drawn = -1;
   let dirty = true;
   let clear = false;
@@ -124,6 +130,27 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
     let i = 0;
     while (i < centers.length - 2 && middle > centers[i + 1]) i++;
     return clamp(i + (middle - centers[i]) / (centers[i + 1] - centers[i]), 0, centers.length - 1);
+  }
+
+  const nearest = () => Math.round(scrollPosition());
+  /** Menaruh scroll halaman tepat di perhentian tujuan. */
+  const align = () => {
+    const top = Math.round(sections[index].offsetTop + sections[index].offsetHeight / 2 - innerHeight / 2);
+    if (Math.abs(scrollY - top) > 1) scrollTo({ top, behavior: "instant" });
+  };
+  function goTo(next: number) {
+    if (next === index) return;
+    index = next;
+    // Perjalanan jauh, misalnya dari menu Contact, dibuat sedikit lebih pelan.
+    glide = GLIDE / (1 + 0.05 * Math.max(0, Math.abs(next - current) - 1));
+  }
+  function go(step: Step) {
+    if (!sections.length) return false;
+    const next = step === "first" ? 0 : step === "last" ? sections.length - 1 : clamp(index + step, 0, sections.length - 1);
+    if (next === index) return false;
+    goTo(next);
+    align();
+    return true;
   }
 
   /** Panel meluncur berlawanan arah dengan kamera 3D, lalu berhenti di sisinya. */
@@ -221,12 +248,24 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
   addEventListener("touchstart", (e) => { last = null; userRub(e.touches[0].clientX, e.touches[0].clientY); }, on);
   addEventListener("touchmove", (e) => userRub(e.touches[0].clientX, e.touches[0].clientY), on);
   root.addEventListener("pointerleave", () => void (last = null), on);
-  addEventListener("resize", resize, on);
+  addEventListener("resize", () => { resize(); if (sections.length) align(); }, on);
+  listenForSteps(() => sections.length > 0, go);
+  /* Scroll dari luar: bilah gulir, tautan menu, tombol Back. Setelah berhenti, dirapikan ke perhentian terdekat. */
+  let settling = 0;
+  addEventListener("scroll", () => {
+    if (!sections.length) return;
+    goTo(nearest());
+    // Browser mengembalikan posisi scroll sesaat setelah halaman tampil. Itu bukan perjalanan.
+    if (performance.now() - mountedAt < 400) current = -1;
+    clearTimeout(settling);
+    settling = window.setTimeout(() => sections.length && align(), 160);
+  }, on);
   /* Pengguna keyboard: saat fokus masuk ke panel lain, halaman ikut ke sana. */
   document.addEventListener("focusin", (e) => {
     const i = sections.findIndex((s) => s.contains(e.target as Node));
-    if (i < 0 || Math.abs(scrollPosition() - i) < 0.3) return;
-    scrollTo({ top: sections[i].offsetTop + sections[i].offsetHeight / 2 - innerHeight / 2 });
+    if (i < 0 || i === index) return;
+    goTo(i);
+    align();
   });
 
   /* ---------- Tetes yang mengalir ---------- */
@@ -262,20 +301,35 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
   }
 
   let refog = 0;
+  let panelsAt = -1;
   function tick(time: number, deltaMs: number) {
     if (document.hidden || !sections.length) return;
     const dt = Math.min(0.05, deltaMs / 1000);
     adaptQuality(deltaMs);
-    const goal = scrollPosition();
-    if (current < 0 || reduced) current = lagged = goal;
-    current += (goal - current) * (1 - Math.exp(-dt * 5.2));
-    lagged += (current - lagged) * (1 - Math.exp(-dt * 9));
-    if (Math.abs(goal - current) < 0.0004) current = goal;
+    if (current < 0 || reduced) {
+      current = lagged = index;
+      velocity = 0;
+    }
+    // Pegas tanpa pantulan: mulai pelan, melaju, lalu berhenti pas. Tujuan boleh berubah di tengah jalan.
+    const away = current - index;
+    const push = velocity + glide * away;
+    const decay = Math.exp(-glide * dt);
+    current = clamp(index + (away + push * dt) * decay, 0, sections.length - 1);
+    velocity = (velocity - glide * push * dt) * decay;
+    if (Math.abs(current - index) < 0.0004 && Math.abs(velocity) < 0.004) {
+      current = index;
+      velocity = 0;
+    }
+    const follow = lagged + (current - lagged) * (1 - Math.exp(-dt * 14));
+    lagged = Math.abs(follow - current) < 0.0004 ? current : follow;
 
-    movePanels(dwell(lagged, sections.length, reduced));
+    if (lagged !== panelsAt) {
+      panelsAt = lagged;
+      movePanels(lagged);
+    }
     if (current !== drawn) {
       drawn = current;
-      drawScene(dwell(current, sections.length, reduced));
+      drawScene(current);
       dirty = true;
     }
     if (clear) {
@@ -308,9 +362,12 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
         return { element, side: element.dataset.panel === "right" ? 1 : -1 };
       });
       firstProject = Math.max(0, sections.findIndex((s) => s.dataset.scene === "project-1"));
-      current = drawn = -1;
+      index = nearest();
+      current = drawn = panelsAt = -1;
+      mountedAt = performance.now();
       settledAt = performance.now() + 2500;
       root.classList.add("stage-on");
+      align();
       gsap.ticker.add(tick);
       tick(gsap.ticker.time, 16);
     },
@@ -319,7 +376,9 @@ export function createStage(canvas: HTMLCanvasElement, screens: ScreenSource[]):
       sections = [];
       root.classList.remove("stage-on");
     },
+    go,
     jump() {
+      index = nearest();
       current = -1;
       tick(gsap.ticker.time, 16);
     },

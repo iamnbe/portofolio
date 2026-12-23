@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { SectionArrows } from "@/components/SectionArrows";
 import { labels, projects } from "@/content/site";
 import { coverUrl } from "@/lib/assets";
 import { stage } from "@/lib/stage/current";
@@ -54,17 +55,22 @@ export function Stage() {
     <>
       <div className={`poster ${home ? "" : "invisible"}`} aria-hidden="true" />
       <canvas ref={canvas} aria-hidden="true" className={`stage ${ready ? "opacity-100" : "opacity-0"}`} />
-      {ready && home && (
-        <button
-          type="button"
-          className="chip wipe-button"
-          onClick={() => {
-            stage.current?.setClear(!clear);
-            setClear(!clear);
-          }}
-        >
-          {clear ? labels.fog : labels.wipe}
-        </button>
+      {home && (
+        <div className="stage-controls">
+          {ready && (
+            <button
+              type="button"
+              className="chip wipe-button"
+              onClick={() => {
+                stage.current?.setClear(!clear);
+                setClear(!clear);
+              }}
+            >
+              {clear ? labels.fog : labels.wipe}
+            </button>
+          )}
+          <SectionArrows />
+        </div>
       )}
     </>
   );
