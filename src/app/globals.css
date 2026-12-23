@@ -522,8 +522,11 @@
     transition: opacity 0.5s, scale 0.5s;
   }
   .card:not(.now) {
-    opacity: 0.55;
+    opacity: 0.8;
     scale: 0.95;
+  }
+  .card .to-be-added {
+    color: #d0d6da;
   }
   .card-picture {
     position: relative;
