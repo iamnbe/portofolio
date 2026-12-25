@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import { pace } from "@/lib/pace";
 import { goTo } from "@/lib/scroll";
 import { useStore } from "@/lib/store";
 import { world } from "@/lib/world/current";
 
-/** Memberi tahu dunia 3D di mana letak tiap bagian halaman, dan mendarat di bagian yang diminta alamatnya. */
+/** Memberi tahu dunia 3D di mana letak tiap bagian halaman, mendarat di bagian yang diminta alamatnya, dan mengatur gulirannya. */
 export function Parts() {
   const stage = useStore((s) => s.stage);
   useEffect(() => {
@@ -21,7 +22,10 @@ export function Parts() {
     board?.watch(list.map((el) => ({ key: el.dataset.part!, el })));
     const watcher = new ResizeObserver(() => board?.measure());
     if (board) for (const el of [document.body, ...list]) watcher.observe(el);
+    // Tanpa 3D halamannya digulir seperti biasa
+    const release = stage === "on" ? pace() : null;
     return () => {
+      release?.();
       removeEventListener("hashchange", land);
       watcher.disconnect();
     };

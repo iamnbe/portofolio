@@ -36,7 +36,8 @@ kode, nama orang, email, dan tanggalnya dari gambarnya. Menutup, bukan memburamk
 
 ## Rahasia dan hint
 
-- Panah kecil di kanan bawah berpindah satu bagian ke atas atau ke bawah, jadi halamannya tidak perlu digulir.
+- Sedikit guliran langsung meluncur ke bagian berikutnya, sesuai urutan. Satu dorongan roda, satu sapuan jari, atau satu tekanan tombol panah memindahkan satu bagian. Daftar tempat dan keahlian dibagi menjadi beberapa layar. Tanpa 3D, halamannya digulir seperti biasa.
+- Panah kecil di kanan bawah melakukan hal yang sama tanpa menggulir.
 - Papan foto di bagian profil punya tiga sisi. Ketuk untuk memutarnya. Ketuk videonya untuk berhenti atau jalan lagi.
 - Tiap petak punya satu rahasia. Ketuk papannya. Petunjuknya ada di bawah teks dan di ucapan orang-orang kecil.
 - Logo kiri atas terisi saat petaknya dilewati, dan berwarna saat rahasianya ditemukan. Kalau ketiga belasnya ketemu, pesan WhatsApp-nya berubah.
@@ -56,7 +57,8 @@ kode, nama orang, email, dan tanggalnya dari gambarnya. Menutup, bukan memburamk
 | Papan foto dan video profil | `src/lib/world/billboard.ts` dan `src/components/Me.tsx` |
 | Kartu proyek | `src/lib/world/deck.ts` |
 | Mode terbang | `src/lib/world/flight.ts` |
-| Tombol panah dan luncurannya | `src/components/Arrows.tsx` dan `src/lib/scroll.ts` |
+| Tombol panah, tempat berhenti, dan luncurannya | `src/components/Arrows.tsx` dan `src/lib/scroll.ts` |
+| Satu gerakan roda, jari, atau tombol untuk satu bagian | `src/lib/pace.ts` |
 | Tampilan halaman | `src/app/globals.css` dan `src/components/` |
 
 ## Mengubah modelnya
