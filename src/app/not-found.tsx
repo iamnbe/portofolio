@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { labels } from "@/content/site";
 
 export default function NotFound() {
   return (
-    <main id="content" tabIndex={-1} className="dark-page">
-      <div className="page-width">
-        <h1 className="section-title mt-10">{labels.notFound}</h1>
-        <Link href="/" className="button mt-8">
-          {labels.back}
-        </Link>
-      </div>
+    <main id="content" tabIndex={-1} className="page">
+      <h1>You have lost the plot.</h1>
+      <p className="lead" style={{ margin: "24px 0 28px" }}>This page is not on the board.</p>
+      <Link href="/" className="button solid">
+        Back to the board
+      </Link>
     </main>
   );
 }

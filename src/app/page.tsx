@@ -1,131 +1,98 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Arrow } from "@/components/Arrow";
-import { Film } from "@/components/Film";
-import { ProjectCards } from "@/components/ProjectCards";
-import { Reveal } from "@/components/Reveal";
-import { SectionArrows } from "@/components/SectionArrows";
-import { ShutterLink } from "@/components/ShutterLink";
-import { about, career, contact, experience, gallery, labels, projects, skills, work } from "@/content/site";
-import { coverUrl } from "@/lib/assets";
+import { ContactLinks } from "@/components/ContactLinks";
+import { DeckPanel } from "@/components/DeckPanel";
+import { FlyButton } from "@/components/FlyButton";
+import { Hero } from "@/components/Hero";
+import { Mark } from "@/components/Mark";
+import { Part } from "@/components/Part";
+import { Parts } from "@/components/Parts";
+import { PlaceIndex } from "@/components/PlaceIndex";
+import { Polaroids } from "@/components/Polaroids";
+import { Stops } from "@/components/Stops";
+import { contact, gallery, places, site, skills } from "@/content/site";
+import { siteUrl } from "@/lib/site-url";
 
-const covers = projects.flatMap((p) => coverUrl(p) ?? []);
-const skillList = skills.groups.flatMap((group) => group.items.split(", "));
+/** Dibaca mesin pencari, tidak tampil di halaman. */
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: site.name,
+  url: siteUrl,
+  jobTitle: places[0].role,
+  worksFor: { "@type": "Organization", name: places[0].full ?? places[0].org },
+  alumniOf: { "@type": "CollegeOrUniversity", name: places[places.length - 1].org },
+  address: { "@type": "PostalAddress", addressLocality: "Tangerang", addressCountry: "ID" },
+  sameAs: [contact.linkedin, `https://www.instagram.com/${contact.instagram}/`, contact.github].filter(Boolean),
+};
 
 export default function Home() {
   return (
-    <>
-      <main id="content" tabIndex={-1}>
-        <Film />
+    <main id="content" tabIndex={-1}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />
+      <Hero />
+      <DeckPanel />
 
-        <section id="about" data-section data-light className="light about">
-          <h2>{about.title}</h2>
-          <p>{about.body}</p>
-        </section>
+      <Part name="route" title="route-title">
+        <div className="panel">
+          <h2 id="route-title">The plot so far</h2>
+          <p className="lead">
+            Thirteen places since 2022, newest first: the job I have now, an internship, part-time work, and campus events.<span className="alive"> Keep scrolling and the plane takes you there.</span>
+          </p>
+          <p className="lead alive">Every place hides one secret. The small people know most of them.</p>
+        </div>
+      </Part>
+      <Stops />
 
-        <section id="work" data-section data-light className="light work">
-          <Reveal>{work.title}</Reveal>
-          <ProjectCards />
-        </section>
-
-        <section id="experience" data-section data-light className="light split">
-          <Reveal>{experience.title}</Reveal>
-          <div>
-            {[...career].reverse().map((job, i) => (
-              <details key={job.title} name="career" open={i === 0} className="row">
-                <summary>
-                  <b>{job.year}</b>
-                  <h3>{job.title}</h3>
-                  <i />
-                </summary>
-                <p className="font-semibold">{job.period}</p>
-                <p>{job.body}</p>
-              </details>
-            ))}
+      <Part name="reveal" title="reveal-title">
+        <div className="panel">
+          <h2 id="reveal-title">Plot twist</h2>
+          <p className="lead">From the ground, these are {places.length} jobs that have little to do with each other. From up here, they are one letter.</p>
+          <div className="row">
+            <FlyButton />
           </div>
-        </section>
+        </div>
+        <Mark className="letter" />
+      </Part>
 
-        <section id="gallery" data-section data-light className="light split">
-          <Reveal>{gallery.title}</Reveal>
-          <div>
-            <p className="lead max-w-[36ch]">{gallery.body}</p>
-            <Link href="/gallery" className="go mt-6">
-              {labels.openGallery}
-              <i>
-                <Arrow />
-              </i>
-            </Link>
-            {gallery.photos.length > 0 && (
-              <div className="mt-8 grid grid-cols-3 gap-3">
-                {gallery.photos.slice(0, 3).map((photo) => (
-                  <Image key={photo.file} src={`/gallery/${photo.file}`} alt={photo.alt} width={photo.width} height={photo.height} sizes="(max-width: 760px) 30vw, 260px" className="aspect-square rounded-xl object-cover" />
-                ))}
+      <PlaceIndex />
+
+      <Part name="about" title="about-title" flow>
+        <div className="about-body">
+          <h2 id="about-title">What I work with</h2>
+          <dl className="skills">
+            {skills.map((group) => (
+              <div key={group.name}>
+                <dt>{group.name}</dt>
+                <dd>{group.items.join(", ")}</dd>
               </div>
+            ))}
+          </dl>
+          <div className="photo-part">
+            <h2>Photos and film</h2>
+            <p className="lead">{gallery.photos.length > 0 ? "A selection of my photography and cinematography." : "Still developing. Shake one if you are impatient."}</p>
+            <Polaroids />
+            {(gallery.photos.length > 5 || gallery.films.length > 0) && (
+              <p className="row" style={{ marginTop: 34 }}>
+                <Link className="button" href="/gallery">
+                  See all photos and films
+                </Link>
+              </p>
             )}
           </div>
-        </section>
+        </div>
+      </Part>
 
-        <section id="skills" data-section data-light className="light skills">
-          <h2 className="sr-only">{skills.title}</h2>
-          <div className="marquee" aria-hidden="true">
-            <div>
-              {[0, 1].map((copy) => (
-                <p key={copy}>
-                  {skillList.map((skill, i) => (
-                    <span key={skill}>
-                      {skill}
-                      {covers.length > 0 && i % 2 === 0 ? (
-                        <Image src={covers[(i / 2) % covers.length]} alt="" width={240} height={144} sizes="140px" />
-                      ) : (
-                        ","
-                      )}
-                    </span>
-                  ))}
-                </p>
-              ))}
-            </div>
-          </div>
-          <div className="skill-groups">
-            {skills.groups.map((group) => (
-              <div key={group.name}>
-                <h3>{group.name}</h3>
-                <p>{group.items}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section id="contact" data-section className="contact">
-          <div id="contact-stage" className="film-box">
-            <div className="shade" />
-          </div>
-          <div className="contact-copy">
-            <Reveal>{contact.title}</Reveal>
-            <p className="lead">{contact.body}</p>
-            <ShutterLink href={`https://wa.me/${contact.whatsapp}`}>{labels.whatsapp}</ShutterLink>
-            <ul>
-              <li>
-                <a href={`https://www.instagram.com/${contact.instagram}/`} target="_blank" rel="noopener noreferrer" className="text-link">
-                  Instagram
-                </a>
-              </li>
-              <li>
-                <a href={contact.linkedin} target="_blank" rel="noopener noreferrer" className="text-link">
-                  LinkedIn
-                </a>
-              </li>
-              {contact.cv && (
-                <li>
-                  <a href={contact.cv} download className="text-link">
-                    {labels.downloadCv}
-                  </a>
-                </li>
-              )}
-            </ul>
-          </div>
-        </section>
-      </main>
-      <SectionArrows />
-    </>
+      <Part name="contact" title="contact-title">
+        <div className="panel">
+          <h2 id="contact-title">Plot 14 is open. Your move.</h2>
+          <p className="lead">Twelve plots on this board are still empty. If one of them could be yours, tell me about the role or the project. WhatsApp is the fastest way to reach me.</p>
+          <ContactLinks />
+          <p className="foot">{site.name}, Tangerang, Indonesia</p>
+        </div>
+        <Image className="still" src="/places/14.webp" alt="" width={900} height={760} sizes="(max-width: 860px) 100vw, 54vw" />
+      </Part>
+      <Parts />
+    </main>
   );
 }

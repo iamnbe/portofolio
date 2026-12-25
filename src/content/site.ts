@@ -2,35 +2,335 @@
  * SEMUA TEKS DAN DATA SITUS ADA DI FILE INI.
  * Ubah teks di antara tanda kutip, simpan, lalu situs ikut berubah.
  *
- * Kalau sebuah data belum ada, isi dengan `null`. Situs akan menampilkan
- * tanda "To be added" yang jelas, bukan karangan.
+ * Kalau sebuah data belum ada, isi dengan `null` atau daftar kosong `[]`. Situs akan menampilkan
+ * tempat kosong yang rapi, bukan karangan.
  */
 
 export const site = {
   name: "Nathanael Bernike",
   /** Dipakai untuk judul tab, Google, dan pratinjau saat link dibagikan. */
-  title: "Nathanael Bernike, web developer and photographer",
-  description:
-    "Portfolio of Nathanael Bernike from Tangerang, Indonesia. Web apps, interface design, photography, and cinematography.",
+  title: "Nathanael Bernike, web developer in Tangerang",
+  description: "Portfolio of Nathanael Bernike. Internal web systems, dashboards, and websites, plus every place he has worked, built as one small board you can fly over.",
 };
 
 export const hero = {
-  intro: "I build web apps and make photos and films. Based in Tangerang, Indonesia.",
+  tagline: "Code that runs, design that clicks.",
+  intro: "I build web systems in Tangerang, Indonesia. This board holds every place I have worked.",
 };
 
-export const about = {
-  title: "About me",
-  body: "Informatics graduate from Universitas Multimedia Nusantara. I work with code and cameras.",
+/* ------------------------------------------------------------------ */
+/* Pengalaman                                                          */
+/* ------------------------------------------------------------------ */
+
+/** Foto disimpan di public/photos/. `width` dan `height` adalah ukuran asli dalam piksel. */
+export type Photo = { file: string; alt: string; width: number; height: number };
+export type Kind = "Code" | "Camera" | "Crew" | "Cafe" | "Study";
+
+export type Place = {
+  /** Nomor petak, urut dari yang paling lama. Jangan diubah: modelnya memakai nomor ini. */
+  n: number;
+  role: string;
+  /** Nama pendek tempatnya. */
+  org: string;
+  /** Nama lengkap perusahaan atau acaranya, kalau berbeda. */
+  full?: string;
+  kind: Kind;
+  period: string;
+  /** Tahun singkat untuk daftar. */
+  years: string;
+  where: string;
+  /** Satu kalimat yang tampil di rute. */
+  line: string;
+  /** Rincian di panel dan di daftar. */
+  points: string[];
+  tools?: string[];
+  /** Slug proyek yang lahir di tempat ini. */
+  project?: string;
+  /** Petunjuk rahasia di petaknya, dan kalimat setelah ditemukan. */
+  hint: string;
+  found: string;
+  /** Ucapan orang-orang kecil di petak ini. */
+  chatter: string[];
+  /** Jam saat petak ini dikunjungi, 0 sampai 24. */
+  hour: number;
+  photos: Photo[];
 };
 
-/**
- * Adegan pembuka. `projects` adalah slug proyek yang tampil bergantian di layar kamera,
- * satu per scroll. Pilih yang sudah punya gambar `wide`. Dua sampai empat proyek paling pas.
- */
-export const film = {
-  projects: ["pet-hotel", "mentoring-umn", "money-valley"],
-  closing: "Every project, seen through one camera.",
-};
+/** Urut dari yang paling baru. Urutan ini juga jalur terbang pesawatnya. */
+export const places: Place[] = [
+  {
+    n: 13,
+    role: "Location Data and Information Specialist",
+    org: "Alfamidi",
+    full: "PT Midi Utama Indonesia, Tbk",
+    kind: "Code",
+    period: "November 2026 to now",
+    years: "2026",
+    where: "Tangerang",
+    line: "I design and build the Expansion & Location System, an internal web app that follows every new store from site survey to grand opening.",
+    points: [
+      "Moved store tracking from site survey to grand opening into one digital system.",
+      "Brought data from the Survey, Investment, Legal, Renovation, and Operations divisions into one central database.",
+      "Automated the progress calculations for permit documents and physical construction.",
+      "Built interactive KPI dashboards that support the evaluation of branch expansion.",
+    ],
+    tools: ["Google Apps Script", "Google Sheets"],
+    project: "expansion-system",
+    hint: "Five small stands feed one database. Tap the board to wake them up.",
+    found: "Survey, Investment, Legal, Renovation, Operations. All connected.",
+    chatter: ["Is this corner still vacant?", "All five of us, one database.", "Which branch is next?"],
+    hour: 9.5,
+    photos: [],
+  },
+  {
+    n: 12,
+    role: "Full Stack Developer",
+    org: "Alfamart",
+    full: "PT Sumber Alfaria Trijaya, Tbk",
+    kind: "Code",
+    period: "June to December 2025",
+    years: "2025",
+    where: "Tangerang",
+    line: "I built the Opname module, which moved the checking and approval of new store construction from paper forms to the web.",
+    points: [
+      "Owned the module from requirements analysis to the React.js frontend, the Node.js backend, and deployment on Vercel and Render, with Google Sheets as the database.",
+      "Built role-based login for project staff and contractors, with data access limited by branch.",
+      "Created a progress form that calculates volume and cost differences against the budget plan (RAB), with photo evidence.",
+      "Built a digital approval flow with approve, reject, and rejection notes, plus PDF handover reports.",
+      "Developed a stamped-document archive that emails managers and coordinators automatically.",
+      "Integrated the module into the dashboard of the Building Management and Maintenance department with the team, and ran user trials with project staff, contractors, and managers.",
+    ],
+    tools: ["React.js", "Node.js", "JavaScript", "Google Apps Script", "Google Sheets API", "Vercel", "Render"],
+    project: "opname-alfamart",
+    hint: "This building still needs a signature. Tap the board to stamp it.",
+    found: "Approved. No paper was harmed.",
+    chatter: ["Is there photo evidence?", "No more paper forms.", "Volume checked."],
+    hour: 12.2,
+    photos: [],
+  },
+  {
+    n: 11,
+    role: "Barista",
+    org: "Atas Meja Board Game Cafe",
+    kind: "Cafe",
+    period: "August 2024 to April 2025",
+    years: "2024",
+    where: "Serpong Utara",
+    line: "Part-time barista. I made coffee and non-coffee drinks, and looked after the people who ordered them.",
+    points: [
+      "Prepared a variety of coffee and non-coffee drinks.",
+      "Gave customers careful service and kept every cup at the same quality.",
+    ],
+    hint: "The coffee looks a little plain. Tap the board to pour the milk.",
+    found: "Latte art, five by five. You may see that letter again.",
+    chatter: ["Less ice, please.", "Careful, it is hot.", "One more cup."],
+    hour: 16.3,
+    photos: [],
+  },
+  {
+    n: 10,
+    role: "Game Master",
+    org: "Atas Meja Board Game Cafe",
+    kind: "Cafe",
+    period: "June 2024 to April 2025",
+    years: "2024",
+    where: "Serpong Utara",
+    line: "I taught the rules, kept the games moving, and solved problems at the table.",
+    points: [
+      "Guided games and made sure every player understood the rules.",
+      "Solved problems quickly and kept each game moving.",
+      "Gathered player feedback to improve the experience.",
+      "Sharpened my communication, time management, and problem solving.",
+    ],
+    hint: "It is your turn. Tap the board to roll the dice.",
+    found: "Good roll. The Game Master approves.",
+    chatter: ["Whose turn is it?", "Read me the rules again.", "Two wood for one stone?"],
+    hour: 19.7,
+    photos: [],
+  },
+  {
+    n: 9,
+    role: "Website Developer",
+    org: "Mentoring UMN 2024",
+    full: "Character Building Mentoring UMN 2024",
+    kind: "Code",
+    period: "February to September 2024",
+    years: "2024",
+    where: "Universitas Multimedia Nusantara",
+    line: "I helped build the official website where new students find their mentoring group and the event schedule.",
+    points: [
+      "Worked in the website division of the campus mentoring program.",
+      "Focused on the front end, a smooth user experience, and site performance.",
+    ],
+    tools: ["React", "Vite", "Tailwind CSS"],
+    project: "mentoring-umn",
+    hint: "Somebody should press Enter. Tap the board.",
+    found: "Page loaded. That is the real website on the screen.",
+    chatter: ["Which group am I in?", "It works on my phone.", "Who pressed Enter?"],
+    hour: 21.6,
+    photos: [],
+  },
+  {
+    n: 8,
+    role: "Photographer",
+    org: "PPIF UMN 2024",
+    kind: "Camera",
+    period: "January to September 2024",
+    years: "2024",
+    where: "Universitas Multimedia Nusantara",
+    line: "I photographed the event and its activities, with care for composition and light.",
+    points: [
+      "Captured the important moments at events and activities.",
+      "Used composition and lighting so that each photo documents the moment and still tells a story.",
+    ],
+    hint: "Everyone is ready. Tap the board to take the group photo.",
+    found: "Nobody blinked. Rare.",
+    chatter: ["Say cheese.", "Were my eyes closed?", "One more, please."],
+    hour: 6.9,
+    photos: [],
+  },
+  {
+    n: 7,
+    role: "Photographer, Videographer, and Operator",
+    org: "UMN Documentation",
+    kind: "Camera",
+    period: "November 2023 to November 2024",
+    years: "2023",
+    where: "Tangerang",
+    line: "I documented campus events as a photographer, camera person, videographer, and operator.",
+    points: ["Worked behind the camera and the operator desk for a full year of campus events."],
+    hint: "The big button on top still works. Tap the board to take a postcard.",
+    found: "Your postcard is ready.",
+    chatter: ["Rolling.", "Battery is almost empty.", "Get my good side."],
+    hour: 10.2,
+    photos: [],
+  },
+  {
+    n: 6,
+    role: "Team Leader",
+    org: "Jakarta Fair 2023",
+    full: "PT CitraDimensi Arthali, for the brand Cedea",
+    kind: "Crew",
+    period: "June to July 2023",
+    years: "2023",
+    where: "North Jakarta",
+    line: "I led the team at the Cedea booth during Jakarta Fair 2023.",
+    points: [
+      "Coordinated and supervised the booth team.",
+      "Kept daily operations running and took care of visitors.",
+      "Motivated the team to reach its goals together.",
+    ],
+    hint: "A fair needs fireworks. Tap the board.",
+    found: "That one was for the whole team.",
+    chatter: ["Where is the Cedea booth?", "Can I taste this?", "It is so crowded."],
+    hour: 18.5,
+    photos: [],
+  },
+  {
+    n: 5,
+    role: "Equipment and Decorations",
+    org: "UMN Radio Active 2023",
+    full: "UMN Radio",
+    kind: "Crew",
+    period: "May to November 2023",
+    years: "2023",
+    where: "Tangerang",
+    line: "I designed the stage and booth concepts, worked with the vendors, and decorated them to plan.",
+    points: [
+      "Handled the equipment, including the stage and booth vendors.",
+      "Designed the stage and booth concepts.",
+      "Decorated both according to the design.",
+    ],
+    hint: "The crowd wants one more song. Tap the board.",
+    found: "Encore.",
+    chatter: ["Louder.", "One more song.", "I can see the stage."],
+    hour: 20.6,
+    photos: [],
+  },
+  {
+    n: 4,
+    role: "Security",
+    org: "Mentoring UMN 2023",
+    full: "Character Building Mentoring UMN 2023",
+    kind: "Crew",
+    period: "March to December 2023",
+    years: "2023",
+    where: "Tangerang",
+    line: "I kept the events orderly and dealt with surprises as they came.",
+    points: [
+      "Maintained order during events and made sure participants followed the rules.",
+      "Solved problems and made quick decisions in unexpected situations.",
+    ],
+    hint: "Nobody gets in while the barrier is down. Tap the board.",
+    found: "Welcome in. One line, please.",
+    chatter: ["One line, please.", "Student card, please.", "Almost there."],
+    hour: 7.6,
+    photos: [],
+  },
+  {
+    n: 3,
+    role: "Equipment and Security",
+    org: "Social Is Me by HIMSI",
+    kind: "Crew",
+    period: "September to November 2022",
+    years: "2022",
+    where: "Tangerang",
+    line: "Social Is Me raises awareness of sexual violence on campus, together with the UMN PPKS task force. I took care of equipment and security.",
+    points: [
+      "Social Is Me works under the Information Systems Student Association (HIMSI).",
+      "It educates the campus community about sexual violence, together with the UMN PPKS task force.",
+      "My part was the equipment and the security of the event.",
+    ],
+    hint: "The lantern can warm the whole circle. Tap the board.",
+    found: "Thank you for sitting with them for a moment.",
+    chatter: ["I am listening.", "You are not alone.", "Take your time."],
+    hour: 13,
+    photos: [],
+  },
+  {
+    n: 2,
+    role: "Maintenance",
+    org: "UMN Radio",
+    kind: "Crew",
+    period: "February 2022 to December 2023",
+    years: "2022",
+    where: "Tangerang",
+    line: "I looked after all the technical equipment at UMN Radio, on air and off.",
+    points: [
+      "Responsible for every technical aspect of the radio, during broadcasts and between them.",
+      "Also worked as operator, with the mixer and other technical equipment.",
+    ],
+    hint: "This tower plays real sound. Tap the board to go on air.",
+    found: "You are on air. Tap again to go quiet.",
+    chatter: ["Mic check.", "We are on air.", "A bit more treble."],
+    hour: 17.7,
+    photos: [],
+  },
+  {
+    n: 1,
+    role: "Informatics student",
+    org: "Universitas Multimedia Nusantara",
+    kind: "Study",
+    period: "2022 to 2026",
+    years: "2022",
+    where: "Tangerang",
+    line: "Where it all started. I studied Informatics here and graduated in 2026.",
+    points: [
+      "Computer Science degree, 2022 to 2026.",
+      "Thesis: a comparison of Random Forest and XGBoost for rainfall classification, to support flood mitigation in DKI Jakarta.",
+      "Built Minko, a furniture store website, in a team of five students.",
+    ],
+    project: "minko",
+    hint: "The rain is from my thesis. Tap the board to change the weather.",
+    found: "Forecast updated. The trees are a Random Forest, by the way.",
+    chatter: ["Is it going to rain?", "Class moved again.", "Did you bring an umbrella?"],
+    hour: 19.9,
+    photos: [],
+  },
+];
+
+/** Tulisan di papan nama petak kosong berikutnya, dan ucapan orang di sana. */
+export const nextPlot = { sign: ["Plot 14", "Still open"] as [string, string], chatter: ["This spot is free.", "Good view from here."] };
 
 /* ------------------------------------------------------------------ */
 /* Proyek                                                              */
@@ -53,15 +353,30 @@ export type Project = {
   result: string | null;
   tech: string[];
   link: string | null;
-  /** Gambar pertama juga tampil di layar kamera 3D. */
+  /** Gambar mendatar pertama jadi kartunya, gambar tegak pertama jadi ponsel di depannya. */
   shots: Shot[];
+  /** Selama belum ada tangkapan layar: nomor petak yang jadi gambar kartunya. */
+  art?: number;
   /** Keterangan di bawah gambar, misalnya bahwa datanya hanya contoh. */
   note?: string;
 };
 
-export const work = { title: "Things I have built, and the part I played." };
-
+/** Urutan kartu proyek. */
 export const projects: Project[] = [
+  {
+    slug: "expansion-system",
+    title: "Expansion & Location System",
+    summary: "An internal web app at Alfamidi that follows new stores from the first site survey to the grand opening.",
+    year: "2026",
+    role: "Design and development, as Location Data and Information Specialist.",
+    problem: "Before a new store opens, it passes through five divisions: Survey, Investment, Legal, Renovation, and Operations.",
+    solution: "The app tracks each store digitally and keeps data from all five divisions in one central database. Progress on permit documents and physical construction is calculated automatically.",
+    result: "Interactive KPI dashboards support the evaluation of branch expansion.",
+    tech: ["Google Apps Script", "Google Sheets"],
+    link: null,
+    art: 13,
+    shots: [],
+  },
   {
     slug: "opname-alfamart",
     title: "Opname system, Alfamart",
@@ -73,6 +388,7 @@ export const projects: Project[] = [
     result: "Integrated into the department dashboard and tested in user trials with project staff, contractors, and managers.",
     tech: ["React.js", "Node.js", "Google Sheets API", "Google Apps Script", "Cloudinary", "Vercel", "Render"],
     link: null,
+    art: 12,
     shots: [],
   },
   {
@@ -156,60 +472,45 @@ export const projects: Project[] = [
   {
     slug: "split-bill",
     title: "Split Bill",
-    summary: "Scan a receipt and split the bill between friends.",
-    year: null,
-    role: null,
-    problem: null,
-    solution: null,
+    summary: "Scan a receipt, tap who ordered what, and share the result.",
+    year: "2026",
+    role: "Design and development.",
+    problem: "Splitting a group bill by hand gets messy once tax, service, and discounts are involved.",
+    solution: "The app reads the receipt with Gemini, lets you assign items to up to 20 people with a tap, and divides tax, service, and discounts in proportion. The result can be shared as an image.",
     result: null,
-    tech: ["Google Apps Script", "Gemini"],
+    tech: ["Google Apps Script", "Google Sheets", "Gemini"],
     link: null,
     shots: [],
   },
 ];
 
 /* ------------------------------------------------------------------ */
+/* Keahlian                                                            */
+/* ------------------------------------------------------------------ */
+
+export const skills = [
+  { name: "Web", items: ["React.js", "Node.js", "JavaScript", "Tailwind CSS", "Vercel", "Render"] },
+  { name: "Data", items: ["Google Sheets", "Google Apps Script", "Database administration", "Data visualization", "KPI dashboards"] },
+  { name: "Design", items: ["UI and UX design", "Stage and booth design"] },
+  { name: "Camera", items: ["Photography", "Videography", "Live event operation"] },
+  { name: "Languages", items: ["Indonesian, native", "English, limited working"] },
+];
+
+/* ------------------------------------------------------------------ */
 /* Galeri                                                              */
 /* ------------------------------------------------------------------ */
 
-/**
- * Taruh foto di public/gallery/, lalu tambahkan barisnya di sini, misalnya:
- *   { file: "pasar-lama.jpg", alt: "Pedagang di Pasar Lama saat subuh", width: 2400, height: 1600 },
- * `width` dan `height` adalah ukuran asli foto dalam piksel.
- */
-export type Photo = { file: string; alt: string; width: number; height: number };
 /** `youtube` adalah kode di belakang "watch?v=" pada link YouTube. */
 export type Film = { title: string; youtube: string };
 
+/**
+ * Taruh foto di public/photos/, lalu tambahkan barisnya di sini, misalnya:
+ *   { file: "pasar-lama.jpg", alt: "Pedagang di Pasar Lama saat subuh", width: 2400, height: 1600 },
+ * Selama masih kosong, situs menampilkan polaroid yang belum dicuci.
+ */
 export const gallery = {
-  title: "Photos and film",
-  body: "A selection of my photography and cinematography.",
   photos: [] as Photo[],
   films: [] as Film[],
-};
-
-/* ------------------------------------------------------------------ */
-/* Pengalaman dan keahlian                                             */
-/* ------------------------------------------------------------------ */
-
-export const experience = { title: "Where I have been." };
-
-/** Urut dari yang paling lama. Di situs, yang terbaru tampil paling atas. */
-export const career = [
-  { title: "Universitas Multimedia Nusantara", year: 2022, period: "2022 to 2026", body: "Bachelor's degree in Informatics." },
-  { title: "UMN Documentation", year: 2023, period: "November 2023 to November 2024", body: "Photographer, videographer, and operator." },
-  { title: "Alfamart", year: 2025, period: "June to December 2025", body: "Full Stack Developer. Built the Opname module for the department that manages store buildings." },
-  { title: "Alfamidi", year: 2026, period: "Since November 2026", body: "Location Data and Information Specialist. I build internal web apps and KPI dashboards that follow new stores from site survey to grand opening." },
-];
-
-export const skills = {
-  title: "What I work with",
-  groups: [
-    { name: "Web", items: "React.js, Node.js, JavaScript, Tailwind CSS" },
-    { name: "Data and automation", items: "Google Apps Script, Google Sheets, KPI dashboards" },
-    { name: "Design", items: "UI and UX design" },
-    { name: "Camera", items: "Photography, videography, live event operation" },
-  ],
 };
 
 /* ------------------------------------------------------------------ */
@@ -217,47 +518,16 @@ export const skills = {
 /* ------------------------------------------------------------------ */
 
 export const contact = {
-  title: "Let's work together",
-  body: "Tell me about the role or the project. WhatsApp is the fastest way to reach me.",
   /** Nomor WhatsApp dengan kode negara, tanpa tanda + dan tanpa spasi. */
   whatsapp: "6285817784250",
-  instagram: "nathann.10",
+  email: "nathanaelbernike@gmail.com",
   linkedin: "https://www.linkedin.com/in/nathanaelbernike",
+  instagram: "nathann.10",
+  /** Isi alamat profilnya, misalnya "https://github.com/iamnbe", kalau mau ditampilkan. Selama null, tautannya tidak tampil. */
+  github: null as string | null,
   /** Taruh file di public/, lalu isi misalnya "/cv-nathanael-bernike.pdf". Selama null, tombolnya tidak tampil. */
   cv: null as string | null,
-};
-
-/** Teks tombol dan label kecil. */
-export const labels = {
-  skip: "Skip to content",
-  sections: "Sections",
-  previousSection: "Previous section",
-  nextSection: "Next section",
-  menu: "Menu",
-  home: "Back to the start",
-  nav: { work: "Work", about: "About", experience: "Experience", gallery: "Gallery", skills: "Skills", contact: "Contact" },
-  message: "Message me",
-  scenes: "Scenes",
-  start: "Start",
-  seeWork: "See the work",
-  allProjects: "See all projects",
-  previousProject: "Previous project",
-  viewProject: "View project",
-  visitSite: "Visit the site",
-  nextProject: "Next project",
-  back: "Back",
-  openGallery: "Open the gallery",
-  whatsapp: "Message me on WhatsApp",
-  downloadCv: "Download CV",
-  year: "Year",
-  role: "My role",
-  problem: "Problem",
-  solution: "Solution",
-  result: "Result",
-  tech: "Built with",
-  toBeAdded: "To be added",
-  noScreens: "Screenshots to be added",
-  photoSlot: "Photo to be added",
-  filmSlot: "Film to be added",
-  notFound: "This page does not exist.",
+  /** Pesan WhatsApp yang sudah terisi. Yang kedua dipakai kalau pengunjung menemukan semua rahasia. */
+  message: "Hi Nathan, I just saw your portfolio.",
+  secretMessage: "Hi Nathan, I found all 13 secrets on your board.",
 };
