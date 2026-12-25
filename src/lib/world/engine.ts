@@ -43,7 +43,7 @@ const LIFT = 5.2;
 /** Seberapa dalam tetangga depan merunduk supaya tidak menutupi petak yang sedang dilihat. */
 const DUCK: Record<string, number> = { p12: 9, p11: 2.5, p10: 5, p9: 5, p4: 3, p3: 3, p2: 9, p1: 7 };
 const { clamp, smoothstep, lerp } = MathUtils;
-const CROWD = ["Is that a plane?", "Look up.", "Try looking from above.", "He built all of this?", "The sun can be moved, you know."];
+const CROWD = ["Tap the board. It taps back.", "Is that a plane?", "Look up.", "Try looking from above.", "He built all of this?", "The sun can be moved, you know."];
 
 export async function createWorld(setup: Setup) {
   const { canvas, sky, scrim, veil, bubbles, stops, still } = setup;
@@ -134,18 +134,20 @@ export async function createWorld(setup: Setup) {
     const under = title ? (title.offsetTop + title.offsetHeight) / height : 0.3;
     const pose = (at: Vector3, az: number, el: number, w: number, h: number, box: Pose["box"], haze: Pose["haze"] = [1.05, 1.9]): Pose => ({ at, az, el, w, h, box, haze });
     const n = narrow;
+    // Jendela yang hampir persegi: modelnya digeser ke kanan supaya tidak menyentuh teks
+    const square = !n && width / height < 1.5;
     const list: Record<string, Pose> = {
-      hero: pose(new Vector3(0, 1, 0), n ? 38 : 36, n ? 33 : 25, n ? 58 : 68, 34, n ? [-0.34, under + (width * 0.08) / height, 1.3, under + (width * 1.08) / height] : [0.31, 0.26, 1.21, 0.98], [1.1, 2.2]),
+      hero: pose(new Vector3(0, 1, 0), n ? 38 : 36, n ? 33 : 25, n ? 58 : 68, 34, n ? [-0.34, under + (width * 0.08) / height, 1.3, under + (width * 1.08) / height] : [square ? 0.36 : 0.31, 0.26, 1.21, 0.98], [1.1, 2.2]),
       deck: pose(new Vector3(0, 0, 0), n ? 52 : 50, 42, 62, 44, n ? [0, 0.42, 1, 1.02] : [0.3, 0.42, 1.16, 1.25], [0.62, 1.12]),
       route: pose(new Vector3(6, 1, -2), n ? 40 : 38, n ? 31 : 27, 46, 30, n ? room("route", -0.3, 1.24, 0.05) : [0.34, 0.12, 1.12, 0.98], [1.1, 2.2]),
-      reveal: pose(origin, 0, 89.95, 58, 58, n ? room("reveal", 0.03, 0.97) : [0.36, 0.09, 1, 0.93], [2, 4]),
+      reveal: pose(origin, 0, 89.95, 58, 58, n ? room("reveal", 0.03, 0.97) : [square ? 0.47 : 0.36, 0.09, square ? 0.98 : 1, 0.93], [2, 4]),
       index: pose(origin, 0, 89.95, 58, 58, n ? room("index", 0.06, 0.94) : [0.02, 0.12, 0.46, 0.9], [2, 4]),
       about: pose(new Vector3(-5, 0, 6), -30, 17, 60, 26, n ? [-0.3, 0.02, 1.3, 0.4] : [0.36, 0.3, 1.16, 0.92], [0.12, 1.02]),
       contact: pose(spot.get("o14")!.clone().add(new Vector3(0, 4.5 + 1.5, 0)), n ? -16 : -23, n ? 20 : 17, n ? 13.6 : 12.6, 8.4, n ? room("contact", 0, 1) : [0.45, 0.14, 1.03, 0.9], [1.15, 2.4]),
     };
     const turns = [26, 22, 28, 21, 25, 19, 30, 24, 21, 26, 22, 27, 25];
     order.forEach((p, i) => {
-      list[`stop:${stops[i].n}`] = pose(new Vector3(p.x, LIFT + 1.9, p.z), n ? turns[i] - 4 : turns[i], n ? 27 : 23, 14.3, 11.6, n ? room(`stop:${stops[i].n}`, 0, 1, 0.03) : [0.37, 0.09, 1.0, 0.95], [1.12, 2.5]);
+      list[`stop:${stops[i].n}`] = pose(new Vector3(p.x, LIFT + 1.9, p.z), n ? turns[i] - 4 : turns[i], n ? 27 : 23, 14.3, 11.6, n ? room(`stop:${stops[i].n}`, 0, 1, 0.03) : [square ? 0.43 : 0.37, 0.09, square ? 1.02 : 1.0, 0.95], [1.12, 2.5]);
     });
     return list;
   };
@@ -182,7 +184,10 @@ export async function createWorld(setup: Setup) {
   let slow = 0;
   let running = false;
   let loader: DOMRect | null = null;
-  const pointer = { x: 0, y: 0, sx: 0, sy: 0, inside: false };
+  const pointer = { x: 0, y: 0, sx: 0, sy: 0, inside: false, free: false, moved: false };
+  /** Petak di bawah mouse, sedikit terangkat supaya jelas bisa diketuk. */
+  let under: string | null = null;
+  let cursor = "";
   /** Titik di layar yang diikuti pesawat di mode terbang. */
   let lead: { x: number; y: number } | null = null;
   /** Lompatan ke bagian yang jauh: kamera terbang langsung dari pandangan lama ke yang baru. */
@@ -308,6 +313,8 @@ export async function createWorld(setup: Setup) {
       if (!still && intro < 0.01) { Object.assign(leap.from, now, { at: now.at.clone() }); leap.t = 0; }
       scroll = scrollY;
     }
+    // Papannya bergeser di bawah mouse yang diam
+    if (scroll !== scrollY) pointer.moved = pointer.inside;
     scroll += (scrollY - scroll) * smooth(9, dt);
     if (Math.abs(scroll - scrollY) < 0.4) scroll = scrollY;
     u = along(slots, scroll + vh * 0.5, vh * 0.46);
@@ -356,6 +363,8 @@ export async function createWorld(setup: Setup) {
     }
     lifts.o14 = (4.5 * smoothstep(weight("contact"), 0.15, 0.95) - 6 * smoothstep(weight("stop:13"), 0.15, 0.95)) * (1 - up);
     if (hover !== null && (key === "index" || key === "reveal")) lifts[tileOf(hover)] = 5;
+    feel();
+    if (under) lifts[under] = (lifts[under] ?? 0) + (key === "hero" || key === "route" ? 1.4 : 0.5);
     if (flyMix > 0.5) for (const k in lifts) lifts[k] = 0;
     tiles.raise(lifts);
     const bits = weight("reveal") + weight("index") > 0.52 && !flying;
@@ -522,6 +531,17 @@ export async function createWorld(setup: Setup) {
     }
     return best;
   }
+  /** Mengenali apa yang ada di bawah mouse. */
+  function feel() {
+    if (!pointer.moved) return;
+    pointer.moved = false;
+    const ready = pointer.inside && pointer.free && !press && intro < 0.05 && flyMix < 0.05 && up < 0.05;
+    const [x, y] = [((pointer.x + 1) / 2) * innerWidth, ((pointer.y + 1) / 2) * innerHeight];
+    const card = ready && key === "deck" && deck.hit(x / width, y / height);
+    under = ready && key !== "deck" && key !== "about" ? (pick(x, y)?.id ?? null) : null;
+    const want = card || under ? "pointer" : "";
+    if (want !== cursor) document.body.style.cursor = cursor = want;
+  }
   function ground(x: number, y: number, h: number, out: Vector3) {
     point.set((x / width) * 2 - 1, 1 - (y / height) * 2);
     ray.setFromCamera(point, camera);
@@ -567,12 +587,16 @@ export async function createWorld(setup: Setup) {
     pointer.x = (e.clientX / innerWidth) * 2 - 1;
     pointer.y = (e.clientY / innerHeight) * 2 - 1;
     pointer.inside = e.pointerType === "mouse";
+    pointer.free = pointer.inside && free(e);
+    pointer.moved = pointer.inside;
     if (flying && (e.pointerType === "mouse" || press)) lead = { x: e.clientX, y: e.clientY };
     if (!press || flying || e.pointerId !== press.id) return;
     const dx = e.clientX - press.x;
     const dy = e.clientY - press.y;
     if (!press.mode && Math.hypot(dx, dy) > 7) {
       press.mode = Math.abs(dx) < Math.abs(dy) && e.pointerType !== "mouse" ? "scroll" : key === "deck" ? "deck" : "orbit";
+      // Teks tidak ikut terpilih saat papan atau kartunya diseret
+      if (press.mode !== "scroll" && e.pointerType === "mouse") { document.documentElement.setAttribute("data-dragging", ""); getSelection()?.removeAllRanges(); }
       if (press.mode === "deck") deck.grab();
       orbiting = press.mode === "orbit";
     }
@@ -587,10 +611,12 @@ export async function createWorld(setup: Setup) {
     else if (!press.mode && e.type === "pointerup" && !flying && performance.now() - press.at < 500) tap(e.clientX, e.clientY);
     press = null;
     orbiting = false;
+    pointer.moved = pointer.inside;
+    document.documentElement.removeAttribute("data-dragging");
   };
   addEventListener("pointerup", lift, passive);
   addEventListener("pointercancel", lift, passive);
-  document.addEventListener("pointerleave", () => { pointer.x = pointer.y = 0; pointer.inside = false; });
+  document.addEventListener("pointerleave", () => { pointer.x = pointer.y = 0; pointer.inside = false; pointer.moved = true; });
 
   const held = new Set<string>();
   const steer = () => { flight.keys.x = +held.has("r") - +held.has("l"); flight.keys.y = +held.has("d") - +held.has("u"); };

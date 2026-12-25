@@ -54,6 +54,15 @@ body {
 html[data-flying] body {
   touch-action: none;
 }
+[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+
+  body {
+    cursor: grabbing !important;
+  }
+}
 h1,
 h2,
 h3 {
@@ -643,7 +652,7 @@ html:not([data-home]) .home-name {
   left: var(--gutter);
   bottom: clamp(26px, 6.5vh, 64px);
   width: min(24rem, 27vw);
-  min-width: 320px;
+  min-width: 262px;
 
   > * + * {
     margin-top: 12px;

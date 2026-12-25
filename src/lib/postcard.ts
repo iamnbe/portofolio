@@ -41,5 +41,10 @@ export function takePostcard() {
   c.fillText(`${day}, ${clockText(get().hour)}. ${location.host}`, EDGE, H - 54);
   // Prangko: huruf N dari petak-petak
   GRID.forEach((row, y) => row.forEach((n, x) => { c.fillStyle = n ? "#b0205f" : "#e4decf"; c.beginPath(); c.roundRect(W - EDGE - 120 + x * 25, H - 164 + y * 25, 20, 20, 5); c.fill(); }));
-  set({ postcard: canvas.toDataURL("image/jpeg", 0.9), menu: false });
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const old = get().postcard;
+    set({ postcard: URL.createObjectURL(blob), menu: false });
+    if (old) URL.revokeObjectURL(old);
+  }, "image/jpeg", 0.9);
 }
