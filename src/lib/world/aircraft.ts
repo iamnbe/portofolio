@@ -54,6 +54,8 @@ export function makeAircraft(source: Model["plane"], scale = 0.62) {
     scarf,
     position,
     get yaw() { return yaw; },
+    /** Sedikit di atas kepala pilot, untuk balon ucapannya. */
+    headAt: (out: Vector3) => head.getWorldPosition(out).setY(out.y + 1.5 * scale),
     /**
      * `parked` 0 terbang, 1 diam di tanah. `turn` arah saat parkir.
      * `stiff` seberapa cepat pesawat mengejar titik tujuannya.

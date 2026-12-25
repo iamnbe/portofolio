@@ -6,12 +6,13 @@ import { DeckPanel } from "@/components/DeckPanel";
 import { FlyButton } from "@/components/FlyButton";
 import { Hero } from "@/components/Hero";
 import { Mark } from "@/components/Mark";
+import { Me } from "@/components/Me";
 import { Part } from "@/components/Part";
 import { Parts } from "@/components/Parts";
 import { PlaceIndex } from "@/components/PlaceIndex";
 import { Polaroids } from "@/components/Polaroids";
 import { Stops } from "@/components/Stops";
-import { contact, gallery, places, site, skills } from "@/content/site";
+import { contact, gallery, me, places, site, skills } from "@/content/site";
 import { siteUrl } from "@/lib/site-url";
 
 /** Dibaca mesin pencari, tidak tampil di halaman. */
@@ -20,6 +21,7 @@ const person = {
   "@type": "Person",
   name: site.name,
   url: siteUrl,
+  image: `${siteUrl}/me/${me.portrait.file}`,
   jobTitle: places[0].role,
   worksFor: { "@type": "Organization", name: places[0].full ?? places[0].org },
   alumniOf: { "@type": "CollegeOrUniversity", name: places[places.length - 1].org },
@@ -32,6 +34,7 @@ export default function Home() {
     <main id="content" tabIndex={-1}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />
       <Hero />
+      <Me />
       <DeckPanel />
 
       <Part name="route" title="route-title">

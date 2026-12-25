@@ -5,14 +5,13 @@ import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { Part } from "@/components/Part";
 import { type Project, projects } from "@/content/site";
-import { listed } from "@/lib/bits";
+import { cardShots, listed } from "@/lib/bits";
 import { set, useStore } from "@/lib/store";
 import { world } from "@/lib/world/current";
 
 /** Pengganti kartu 3D: gambar layar lebar dengan ponsel di depannya, atau petak tempat proyeknya dibuat. */
 function DeckStill({ project: p }: { project: Project }) {
-  const wide = p.shots.find((s) => s.shape === "wide");
-  const phone = p.shots.find((s) => s.shape === "phone");
+  const { wide, phone } = cardShots(p);
   if (!wide) return p.art ? <Image className="deck-still art" src={`/places/${p.art}.webp`} alt="" width={900} height={760} sizes="(max-width: 860px) 92vw, 46vw" /> : null;
   return (
     <div className="deck-still">

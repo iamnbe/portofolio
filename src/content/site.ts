@@ -18,6 +18,24 @@ export const hero = {
   intro: "I build web systems in Tangerang, Indonesia. This board holds every place I have worked.",
 };
 
+/**
+ * Bagian profil: papan foto raksasa di belakang kota mini. Gambarnya ada di public/me/.
+ * `sides.webp` berisi tiga foto berjajar, masing-masing 1000x1333, dengan wajah di titik yang sama.
+ */
+export const me = {
+  title: "The pilot, at a larger scale",
+  text: "I am Nathan, an Informatics graduate from Universitas Multimedia Nusantara. I turn manual work into web systems, test them in the field, and explain them to the people who use them.",
+  aside: "The small one in the plane is me too.",
+  hint: "The big board has three sides. Tap it.",
+  found: "Those were all three of my good sides.",
+  /** Yang pertama diucapkan pilotnya saat papannya berputar ke arah pengunjung. */
+  pilot: ["Hi. That is me, only bigger.", "Same hair, smaller plane.", "Tap the board, it turns."],
+  chatter: ["Is he looking at us?", "He looks taller up there.", "Which one is flying?"],
+  portrait: { file: "nathan.webp", alt: "Nathanael Bernike in a dark collarless jacket, looking at the camera with a slight smile", width: 1080, height: 1440 },
+  seated: { file: "seated.webp", alt: "Nathan sitting sideways on a wooden chair, one arm over its back, looking into the distance", width: 1800, height: 1200 },
+  film: { file: "loop.mp4", poster: "poster.webp", alt: "A short silent video of Nathan straightening his glasses, with a UMN medal around his neck" },
+};
+
 /* ------------------------------------------------------------------ */
 /* Pengalaman                                                          */
 /* ------------------------------------------------------------------ */
@@ -336,8 +354,11 @@ export const nextPlot = { sign: ["Plot 14", "Still open"] as [string, string], c
 /* Proyek                                                              */
 /* ------------------------------------------------------------------ */
 
-/** Gambar disimpan di public/projects/<slug>/. `wide` mendatar 1600x960, `phone` tegak 780x1688. */
-export type Shot = { file: string; alt: string; shape: "wide" | "phone" };
+/**
+ * Gambar disimpan di public/projects/<slug>/. `wide` mendatar 1600x960, `phone` tegak 780x1688.
+ * `front` menandai gambar tegak yang jadi ponsel di depan kartu. Tanpa tanda, dipakai yang pertama.
+ */
+export type Shot = { file: string; alt: string; shape: "wide" | "phone"; front?: true };
 
 export type Project = {
   /** Alamat halaman: /projects/<slug>. Huruf kecil dan tanda hubung saja. */
@@ -353,7 +374,7 @@ export type Project = {
   result: string | null;
   tech: string[];
   link: string | null;
-  /** Gambar mendatar pertama jadi kartunya, gambar tegak pertama jadi ponsel di depannya. */
+  /** Gambar mendatar pertama jadi kartunya. */
   shots: Shot[];
   /** Selama belum ada tangkapan layar: nomor petak yang jadi gambar kartunya. */
   art?: number;
@@ -388,8 +409,32 @@ export const projects: Project[] = [
     result: "Integrated into the department dashboard and tested in user trials with project staff, contractors, and managers.",
     tech: ["React.js", "Node.js", "Google Sheets API", "Google Apps Script", "Cloudinary", "Vercel", "Render"],
     link: null,
-    art: 12,
-    shots: [],
+    note: "Real screens. Company logos, store names, codes, people, and dates have been removed.",
+    shots: [
+      { file: "cover.webp", alt: "Three screens of the Opname system: the final record with approved items, the store picker, and the contractor's home page", shape: "wide" },
+      { file: "steps.webp", alt: "Choosing the store, the scope of work, and the location number before an entry", shape: "wide" },
+      { file: "history.webp", alt: "Final record table with category, type of work, final volume, approval status, and a button to download the PDF", shape: "wide" },
+      { file: "contractor.webp", alt: "Contractor's home page with two choices: approvals and history", shape: "wide" },
+    ],
+  },
+  {
+    slug: "gym-4x",
+    title: "Gym 4X",
+    summary: "A workout log for the iPhone that saves a set with one tap, works without a signal, and tells you which animal you lifted today.",
+    year: "2026",
+    role: "Idea, requirements, and design direction. The code was written together with Claude.",
+    problem: "There is little time to type between two sets, the signal in a gym is often bad, and four different training days are hard to remember.",
+    solution: "The app opens on today's exercises with the weight from last time already filled in. Everything is saved on the phone first and synced once the connection is back. It draws load charts and a calendar, and turns the day's total into a card that compares it with something of the same weight, from a jug of water to a T. rex.",
+    result: "Covered by unit, database access, and end-to-end tests at iPhone screen sizes.",
+    tech: ["Next.js", "TypeScript", "Supabase", "Tailwind CSS", "Playwright"],
+    link: null,
+    note: "All workouts shown are sample data. The app itself is in Indonesian.",
+    shots: [
+      { file: "cover.webp", alt: "Share card reading 7.248 kg, equal to one T. rex, next to the workout of the day and a chart of the weights", shape: "wide" },
+      { file: "phone-today.webp", alt: "Today's workout with large buttons for the number of repetitions", shape: "phone" },
+      { file: "phone-share.webp", alt: "Share screen with a card that compares the total weight with a T. rex", shape: "phone" },
+      { file: "phone-calendar.webp", alt: "Calendar of the month with training and rest days, and the total of one session", shape: "phone", front: true },
+    ],
   },
   {
     slug: "pet-hotel",
@@ -413,24 +458,22 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "money-valley",
-    title: "Money Valley",
-    summary: "A personal budget app that looks like a farming game, built around a pay cycle that runs from the 16th to the 16th.",
+    slug: "split-bill",
+    title: "Split Bill",
+    summary: "Scan a receipt, tap who ordered what, and send everyone their share.",
     year: "2026",
     role: "Design and development.",
-    problem: "Most budget apps assume a month starts on the 1st. My pay cycle does not, and leftover food money was hard to follow.",
-    solution: "Every budget, expense, and report follows the 16th to 16th cycle. A daily food allowance carries its leftovers to the dashboard, unexpected income and costs are kept apart, and each period can be saved as a PDF. A viewer account can look without changing anything.",
+    problem: "Splitting a group bill by hand gets messy once tax, service, and discounts are involved.",
+    solution: "Gemini reads the receipt from a photo, and the items arrive already filled in. Pick a person, tap what they ordered, and the app divides tax, service, and discounts in proportion, for up to 20 people. The summary can be shared as an image, and saved bills are kept in Google Sheets behind a password.",
     result: null,
-    tech: ["Google Apps Script", "Google Sheets"],
+    tech: ["Google Apps Script", "Google Sheets", "Gemini"],
     link: null,
-    note: "All figures shown are sample data.",
+    note: "The receipt, names, and prices are samples. The wide picture lays the steps side by side, in the app they form one column.",
     shots: [
-      { file: "dashboard.webp", alt: "Pixel art dashboard with income, budget, spending, and savings", shape: "wide" },
-      { file: "food.webp", alt: "Daily food budget with a log for each workday", shape: "wide" },
-      { file: "log.webp", alt: "Forms for logging an expense or income", shape: "wide" },
-      { file: "history.webp", alt: "Transaction history with search and category filter", shape: "wide" },
-      { file: "phone-login.webp", alt: "Money Valley login on a phone", shape: "phone" },
-      { file: "phone-dashboard.webp", alt: "Dashboard on a phone", shape: "phone" },
+      { file: "cover.webp", alt: "The steps of Split Bill side by side: scanning a receipt, assigning the items, and the total per person", shape: "wide" },
+      { file: "phone-assign.webp", alt: "Assigning items to four people by tapping them", shape: "phone" },
+      { file: "phone-people.webp", alt: "What each person ordered and has to pay", shape: "phone" },
+      { file: "phone-share.webp", alt: "Summary image, ready to download or share", shape: "phone", front: true },
     ],
   },
   {
@@ -469,19 +512,6 @@ export const projects: Project[] = [
       { file: "phone-home.webp", alt: "Home page on a phone", shape: "phone" },
     ],
   },
-  {
-    slug: "split-bill",
-    title: "Split Bill",
-    summary: "Scan a receipt, tap who ordered what, and share the result.",
-    year: "2026",
-    role: "Design and development.",
-    problem: "Splitting a group bill by hand gets messy once tax, service, and discounts are involved.",
-    solution: "The app reads the receipt with Gemini, lets you assign items to up to 20 people with a tap, and divides tax, service, and discounts in proportion. The result can be shared as an image.",
-    result: null,
-    tech: ["Google Apps Script", "Google Sheets", "Gemini"],
-    link: null,
-    shots: [],
-  },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -489,11 +519,13 @@ export const projects: Project[] = [
 /* ------------------------------------------------------------------ */
 
 export const skills = [
-  { name: "Web", items: ["React.js", "Node.js", "JavaScript", "Tailwind CSS", "Vercel", "Render"] },
-  { name: "Data", items: ["Google Sheets", "Google Apps Script", "Database administration", "Data visualization", "KPI dashboards"] },
+  { name: "Web", items: ["React.js", "Node.js", "JavaScript", "HTML and CSS", "Tailwind CSS", "Flask", "Vercel", "Render"] },
+  { name: "Data", items: ["Microsoft Excel", "Python with Pandas and OpenPyXL", "Basic SQL", "Google Sheets", "Google Apps Script", "KPI dashboards"] },
+  { name: "Testing", items: ["Manual testing in the field", "UI and UX testing", "System documentation", "User manuals"] },
+  { name: "AI tools", items: ["Claude", "ChatGPT", "Gemini"] },
   { name: "Design", items: ["UI and UX design", "Stage and booth design"] },
   { name: "Camera", items: ["Photography", "Videography", "Live event operation"] },
-  { name: "Languages", items: ["Indonesian, native", "English, limited working"] },
+  { name: "Languages", items: ["Indonesian (native)", "English (TOEIC 870 out of 990)"] },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -526,7 +558,7 @@ export const contact = {
   /** Isi alamat profilnya, misalnya "https://github.com/iamnbe", kalau mau ditampilkan. Selama null, tautannya tidak tampil. */
   github: null as string | null,
   /** Taruh file di public/, lalu isi misalnya "/cv-nathanael-bernike.pdf". Selama null, tombolnya tidak tampil. */
-  cv: null as string | null,
+  cv: "/cv-nathanael-bernike.pdf" as string | null,
   /** Pesan WhatsApp yang sudah terisi. Yang kedua dipakai kalau pengunjung menemukan semua rahasia. */
   message: "Hi Nathan, I just saw your portfolio.",
   secretMessage: "Hi Nathan, I found all 13 secrets on your board.",

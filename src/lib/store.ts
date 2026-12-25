@@ -16,6 +16,9 @@ export type State = {
   seen: number[];
   found: number[];
   card: number;
+  /** Sisi papan foto yang sudah dilihat, dan apakah videonya dihentikan. */
+  sides: number[];
+  paused: boolean;
   flying: boolean;
   above: boolean;
   sound: boolean;
@@ -27,7 +30,7 @@ export type State = {
   postcard: string | null;
 };
 
-let state: State = { stage: "loading", part: 0, section: "hero", dark: false, hour: 10, manual: false, seen: [], found: [], card: 0, flying: false, above: false, sound: false, menu: false, open: null, note: null, postcard: null };
+let state: State = { stage: "loading", part: 0, section: "hero", dark: false, hour: 10, manual: false, seen: [], found: [], card: 0, sides: [], paused: false, flying: false, above: false, sound: false, menu: false, open: null, note: null, postcard: null };
 const first = state;
 const listeners = new Set<() => void>();
 

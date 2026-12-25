@@ -25,14 +25,19 @@ Semua teks dan data ada di `src/content/site.ts`, lengkap dengan penjelasannya.
 | Tangkapan layar proyek | Taruh di `public/projects/<slug>/`, daftarkan di `shots` milik proyeknya. Kartu 3D dan halaman proyeknya ikut berubah. |
 | Foto kegiatan di satu tempat | Taruh di `public/photos/`, daftarkan di `photos` milik tempatnya |
 | Foto dan film pilihan | Taruh di `public/photos/`, daftarkan di `gallery.photos`. Film cukup kode YouTube-nya di `gallery.films`. |
-| CV | Taruh PDF di `public/`, isi `contact.cv` |
+| Foto dan video profil | Ada di `public/me/`, teksnya di `me`. `sides.webp` berisi tiga foto berjajar, masing-masing 1000 x 1333, dengan wajah di titik yang sama supaya terlihat menoleh saat papannya berputar. |
+| CV | Ganti `public/cv-nathanael-bernike.pdf` dengan berkas bernama sama, atau isi `contact.cv` |
 | Tautan GitHub | Isi `contact.github` |
 
 Selama masih kosong, situs menampilkan tempat kosong yang rapi.
 
+Repository dan situsnya terbuka untuk umum. Sebelum menaruh tangkapan layar dari kantor, hapus dulu logo, nama toko,
+kode, nama orang, email, dan tanggalnya dari gambarnya. Menutup, bukan memburamkan.
+
 ## Rahasia dan hint
 
 - Panah kecil di kanan bawah berpindah satu bagian ke atas atau ke bawah, jadi halamannya tidak perlu digulir.
+- Papan foto di bagian profil punya tiga sisi. Ketuk untuk memutarnya. Ketuk videonya untuk berhenti atau jalan lagi.
 - Tiap petak punya satu rahasia. Ketuk papannya. Petunjuknya ada di bawah teks dan di ucapan orang-orang kecil.
 - Logo kiri atas terisi saat petaknya dilewati, dan berwarna saat rahasianya ditemukan. Kalau ketiga belasnya ketemu, pesan WhatsApp-nya berubah.
 - Matahari di atas bisa digeser. Awalnya papan mengikuti jam pengunjung.
@@ -48,6 +53,7 @@ Selama masih kosong, situs menampilkan tempat kosong yang rapi.
 | Mesin 3D, kamera, dan masukan | `src/lib/world/engine.ts` |
 | Yang bergerak di tiap petak dan rahasianya | `src/lib/world/actors.ts` |
 | Warna langit dan cahaya per jam | `src/lib/world/light.ts` |
+| Papan foto dan video profil | `src/lib/world/billboard.ts` dan `src/components/Me.tsx` |
 | Kartu proyek | `src/lib/world/deck.ts` |
 | Mode terbang | `src/lib/world/flight.ts` |
 | Tombol panah dan luncurannya | `src/components/Arrows.tsx` dan `src/lib/scroll.ts` |

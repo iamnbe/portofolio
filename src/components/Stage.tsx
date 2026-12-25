@@ -3,8 +3,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Mark } from "@/components/Mark";
-import { nextPlot, places, projects } from "@/content/site";
-import { placeOf } from "@/lib/bits";
+import { me, nextPlot, places, projects } from "@/content/site";
+import { cardShots, placeOf } from "@/lib/bits";
 import { prefersStill } from "@/lib/go";
 import { addFound, get, loadFound, say, set, useStore } from "@/lib/store";
 import { world } from "@/lib/world/current";
@@ -43,8 +43,9 @@ export function Stage() {
         bubbles: [...bubbles.current!.children] as HTMLElement[],
         stops: places.map(({ n, hour, chatter }) => ({ n, hour, chatter })),
         next: nextPlot,
-        cards: projects.map((p) => ({ title: p.title, cover: small(shot(p.slug, p.shots.find((s) => s.shape === "wide")?.file), 1200), phone: small(shot(p.slug, p.shots.find((s) => s.shape === "phone")?.file), 640), art: p.art ? `/places/${p.art}.webp` : null })),
+        cards: projects.map((p) => ({ title: p.title, cover: small(shot(p.slug, cardShots(p).wide?.file), 1200), phone: small(shot(p.slug, cardShots(p).phone?.file), 640), art: p.art ? `/places/${p.art}.webp` : null })),
         screens: ["home", "timeline", "about"].map((f) => small(`/projects/mentoring-umn/${f}.webp`, 828)!),
+        me: { sides: small("/me/sides.webp", Math.min(innerWidth, innerHeight) < 620 ? 1920 : 3840)!, poster: `/me/${me.film.poster}`, video: `/me/${me.film.file}`, pilot: me.pilot, chatter: me.chatter },
         still: prefersStill(),
         onPart: (n) => set({ part: n }),
         onOpen: () => document.documentElement.setAttribute("data-open", ""),
@@ -67,6 +68,13 @@ export function Stage() {
           say(place.found);
         },
         onCard: (card) => set({ card }),
+        onSide: (side) => {
+          const { sides } = get();
+          if (sides.includes(side)) return;
+          set({ sides: [...sides, side] });
+          if (sides.length === 2) say(me.found);
+        },
+        onFilm: (paused) => set({ paused }),
         onOpenCard: (i) => setTimeout(() => router.push(`/projects/${projects[i].slug}`), 520),
         onPick: (n) => set({ open: n }),
         onFlight: (info) => dispatchEvent(new CustomEvent("flight", { detail: info })),

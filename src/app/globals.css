@@ -140,6 +140,11 @@ main:focus,
 
 /* ---------- Langit, kanvas, dan lapisan ---------- */
 
+@property --edge {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 54%;
+}
 @property --from {
   syntax: "<length>";
   inherits: false;
@@ -181,8 +186,8 @@ main:focus,
 .scrim {
   z-index: 2;
   opacity: 0;
-  transition: opacity 0.7s;
-  mask-image: linear-gradient(90deg, #000 0, rgb(0 0 0 / 0.86) 26%, transparent 54%);
+  transition: opacity 0.7s, --edge 0.7s;
+  mask-image: linear-gradient(90deg, #000 0, rgb(0 0 0 / 0.86) var(--hold, 26%), transparent var(--edge));
 }
 [data-home] .scrim[data-on="1"] {
   opacity: 1;
@@ -727,6 +732,39 @@ html:not([data-home]) .home-name {
 [data-stage="on"] .hero:not([data-on]) .hero-copy {
   opacity: 0;
   transition: opacity 0.3s;
+}
+
+.me {
+  position: relative;
+  height: 175vh;
+  height: 175svh;
+}
+/* Di 3D foto dan videonya ada di papan reklame. Gambar di halaman hanya untuk pembaca layar dan papan ketik. */
+:root:not([data-stage="off"]) .prints {
+  position: absolute;
+  left: var(--gutter);
+  top: 84px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+
+  &:has(:focus-visible) {
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    pointer-events: auto;
+  }
+  > :not(.button) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .button {
+    white-space: nowrap;
+  }
 }
 
 .deck {
@@ -1505,6 +1543,7 @@ main {
     opacity: 1;
     mask-image: linear-gradient(180deg, #000 46px, transparent 76px);
   }
+  .me,
   .deck,
   .route,
   .stop,
@@ -1524,6 +1563,42 @@ main {
   .panel {
     position: relative;
     z-index: 1;
+  }
+  .prints {
+    position: absolute;
+    right: var(--gutter);
+    top: 50%;
+    display: grid;
+    grid-template: auto 1fr / 1.32fr 1fr;
+    gap: 14px;
+    width: 50vw;
+    max-height: 100%;
+    translate: 0 -50%;
+
+    img,
+    .film {
+      width: 100%;
+      border: 7px solid #fbfaf5;
+      border-radius: 16px;
+      box-shadow: 0 30px 60px -34px rgb(8 32 30 / 0.55);
+    }
+    > :first-child {
+      grid-row: span 2;
+    }
+    .film {
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+    }
+    video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 12%;
+      border-radius: 9px;
+    }
   }
   .deck-list li {
     position: relative;
@@ -1577,11 +1652,19 @@ main {
       fill-opacity: 0.12;
     }
   }
+  .me .pin,
   .stop .pin,
   .reveal .pin,
   .contact .pin {
     min-height: 86vh;
     align-items: center;
+  }
+}
+
+/* Jendela yang hampir persegi: teks profilnya dirampingkan supaya tidak menyentuh kota di sebelahnya */
+@media (max-aspect-ratio: 3/2) and (min-aspect-ratio: 43/50) {
+  :root:not([data-stage="off"]) .me .panel {
+    width: 37vw;
   }
 }
 
@@ -1618,7 +1701,7 @@ main {
   }
   /* --from adalah tepi atas teks, diisi oleh mesin 3D */
   .scrim {
-    mask-image: linear-gradient(180deg, transparent calc(var(--from) - 74px), rgb(0 0 0 / 0.88) calc(var(--from) + 6px), #000 calc(var(--from) + 60px));
+    mask-image: linear-gradient(180deg, transparent calc(var(--from) - var(--fade, 74px)), rgb(0 0 0 / 0.88) calc(var(--from) + 6px), #000 calc(var(--from) + 60px));
     transition: opacity 0.7s, --from 0.7s var(--ease);
   }
   .bubbles p {
@@ -1921,6 +2004,21 @@ main {
       min-height: 0 !important;
       padding-block: 5vh;
     }
+    .prints {
+      position: relative;
+      right: 0;
+      top: 0;
+      width: 100%;
+      margin-top: 28px;
+      gap: 10px;
+      translate: none;
+
+      img,
+      .film {
+        border-width: 5px;
+        border-radius: 13px;
+      }
+    }
     .deck-list {
       gap: 64px;
     }
@@ -1965,7 +2063,8 @@ main {
 
 /* HP: keterangan panjang ada di halaman proyeknya, tempatnya dipakai untuk kartu */
 @media (max-aspect-ratio: 43/50) and (max-width: 480px) {
-  .deck-list .meta {
+  .deck-list .meta,
+  .me .aside {
     display: none;
   }
 }
@@ -1986,9 +2085,13 @@ main {
 /* HP yang sangat pendek, misalnya iPhone SE */
 @media (max-aspect-ratio: 43/50) and (max-height: 640px) {
   .stop .hint,
+  .me .hint,
   .hint-line,
   .contact .foot {
     display: none;
+  }
+  .me h2 {
+    font-size: 2.2rem;
   }
   .hero-copy .row {
     padding-right: 42px;
@@ -2005,6 +2108,16 @@ main {
 @media (max-height: 800px) and (min-aspect-ratio: 43/50) {
   .hint-line {
     display: none;
+  }
+}
+
+/* Jendela pendek: teks profilnya tidak boleh sampai ke bilah atas */
+@media (max-height: 640px) and (min-aspect-ratio: 43/50) {
+  .me .aside {
+    display: none;
+  }
+  .me h2 {
+    font-size: 2.4rem;
   }
 }
 
@@ -2047,6 +2160,7 @@ main {
     font-size: 1.05rem;
   }
   .hint,
+  .me .aside,
   .deck-list .meta {
     display: none;
   }

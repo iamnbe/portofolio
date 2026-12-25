@@ -22,6 +22,7 @@ const paths = {
   pin: "M12 21s6.5-6 6.5-11a6.5 6.5 0 10-13 0c0 5 6.5 11 6.5 11zM12 12.4a2.4 2.4 0 100-4.8 2.4 2.4 0 000 4.8z",
   card: "M4 6h16v12H4zM4 10h16",
   list: "M4 6h16M4 12h16M4 18h16",
+  grid: "M5 5h5.5v5.5H5zM13.5 5H19v5.5h-5.5zM5 13.5h5.5V19H5zM13.5 13.5H19V19h-5.5z",
 } as const;
 export type IconName = keyof typeof paths;
 export const Icon = ({ name, size = 22 }: { name: IconName; size?: number }) => (

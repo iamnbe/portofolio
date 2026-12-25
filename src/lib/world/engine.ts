@@ -2,6 +2,7 @@ import { CatmullRomCurve3, DirectionalLight, DoubleSide, MathUtils, Mesh, PCFSha
 import { SPAN } from "../bits";
 import { makeActors } from "./actors";
 import { makeAircraft } from "./aircraft";
+import { type BoardInfo, makeBillboards } from "./billboard";
 import { type CardInfo, makeDeck } from "./deck";
 import { aim, along, makeView, mixView, type Pose, type Slot, solve, type View } from "./director";
 import { makeFlight } from "./flight";
@@ -25,6 +26,8 @@ export type Setup = {
   stops: Stop[];
   next: { sign: [string, string]; chatter: string[] };
   cards: CardInfo[];
+  /** Papan foto dan video Nathan, dan ucapan di sekitarnya. */
+  me: BoardInfo & { pilot: string[]; chatter: string[] };
   screens: string[];
   still: boolean;
   onPart: (part: number) => void;
@@ -35,6 +38,9 @@ export type Setup = {
   onHour: (hour: number, dark: boolean, top: string) => void;
   onSecret: (n: number) => void;
   onCard: (index: number) => void;
+  /** Foto yang baru menghadap depan, 0 sampai 2, dan apakah videonya berhenti. */
+  onSide: (side: number) => void;
+  onFilm: (paused: boolean) => void;
   onOpenCard: (index: number) => void;
   onPick: (n: number) => void;
   onFlight: (info: { taken: number; total: number; seconds: number; finished: boolean; over: number | null }) => void;
@@ -44,6 +50,10 @@ const LIFT = 5.2;
 /** Seberapa dalam tetangga depan merunduk supaya tidak menutupi petak yang sedang dilihat. */
 const DUCK: Record<string, number> = { p12: 9, p11: 2.5, p10: 5, p9: 5, p4: 3, p3: 3, p2: 9, p1: 7 };
 const { clamp, smoothstep, lerp } = MathUtils;
+/** Arah pandang ke papan foto, dan seberapa jauh papannya di belakang pusat kota. */
+const ME = { az: 16, back: 35.5 };
+/** Penanda balon ucapan yang keluar dari pesawat, bukan dari orang di petak. */
+const PILOT = 9999;
 const CROWD = ["Tap the board. It taps back.", "Is that a plane?", "Look up.", "Try looking from above.", "He built all of this?", "The sun can be moved, you know."];
 
 export async function createWorld(setup: Setup) {
@@ -89,8 +99,16 @@ export async function createWorld(setup: Setup) {
   const actors = makeActors(model.plots, { rings, sparks, flash, people }, screens, font);
   actors.sign(...setup.next.sign);
   const deck = makeDeck(setup.cards, font);
+  const boards = makeBillboards(setup.me, still);
+  boards.group.rotation.y = MathUtils.degToRad(ME.az);
+  boards.group.position.set(-Math.sin(boards.group.rotation.y) * ME.back, -1.55, -Math.cos(boards.group.rotation.y) * ME.back);
+  boards.photo.position.x = -6.6;
+  boards.photo.rotation.y = 0.09;
+  boards.film.position.set(10.6, 0, 1.6);
+  boards.film.rotation.y = -0.2;
+  boards.group.updateMatrixWorld();
   const flight = makeFlight(plots.filter((p) => p.empty), rings, sparks);
-  scene.add(...people.meshes, plane.root, plane.scarf, rings.group, sparks.points, flash.sprite, deck.group, flight.group);
+  scene.add(...people.meshes, plane.root, plane.scarf, rings.group, sparks.points, flash.sprite, deck.group, boards.group, flight.group);
 
   /* ---------- Garis rute: satu tarikan dari petak 13 sampai petak 1 ---------- */
 
@@ -139,6 +157,7 @@ export async function createWorld(setup: Setup) {
     const square = !n && width / height < 1.5;
     const list: Record<string, Pose> = {
       hero: pose(new Vector3(0, 1, 0), n ? 38 : 36, n ? 33 : 25, n ? 58 : 68, 34, n ? [-0.34, under + (width * 0.08) / height, 1.3, under + (width * 1.08) / height] : [square ? 0.36 : 0.31, 0.26, 1.21, 0.98], [1.1, 2.2]),
+      me: pose(boards.group.localToWorld(new Vector3(n ? 0.1 : 0.4, n ? 15 : 14.4, 0)), n ? ME.az - 3 : ME.az, n ? 7 : 8, n ? 38 : 37, n ? 31 : 34, n ? room("me", 0, 1, 0.03) : [square ? 0.46 : 0.42, Math.max(0.1, 66 / height), 1.01, 0.97], [1.2, 2.4]),
       deck: pose(new Vector3(0, 0, 0), n ? 52 : 50, 42, 62, 44, n ? [0, 0.42, 1, 1.02] : [0.3, 0.42, 1.16, 1.25], [0.62, 1.12]),
       route: pose(new Vector3(6, 1, -2), n ? 40 : 38, n ? 31 : 27, 46, 30, n ? room("route", -0.3, 1.24, 0.05) : [0.34, 0.12, 1.12, 0.98], [1.1, 2.2]),
       reveal: pose(origin, 0, 89.95, 58, 58, n ? room("reveal", 0.03, 0.97) : [square ? 0.47 : 0.36, 0.09, square ? 0.98 : 1, 0.93], [2, 4]),
@@ -224,7 +243,7 @@ export async function createWorld(setup: Setup) {
     let last = start;
     // Jam selalu bergerak maju di sepanjang halaman, jadi matahari tidak pernah mundur saat digulir turun.
     clockHours = slots.map(({ key: k }, i) => {
-      if (i === 0 || k === "deck") return start;
+      if (i === 0 || k === "me" || k === "deck") return start;
       let h = hoursFor[k] ?? last % 24;
       while (h < last) h += 24;
       return (last = h);
@@ -256,21 +275,30 @@ export async function createWorld(setup: Setup) {
     const top = narrow ? textTop(key) : height * 0.96;
     talkFloor = top - 6;
     scrim.style.setProperty("--from", `${Math.round(top)}px`);
+    // Di bagian profil tirainya lebih sempit, supaya fotonya tidak ikut memudar
+    const square = width / height < 1.5;
+    scrim.style.setProperty("--hold", key === "me" && square ? "36%" : "26%");
+    scrim.style.setProperty("--edge", key === "me" ? (square ? "57%" : "45%") : "54%");
+    scrim.style.setProperty("--fade", key === "me" ? "40px" : "74px");
   }
+  /** 0 belum disapa, positif jam sapaannya, negatif sudah. */
+  let greetAt = 0;
   let talkAt = 4;
   let talkTurn = 0;
   function speak(who: number, text: string, seconds = 3.4) {
-    const free = talk.find((b2) => b2.until < time) ?? talk[0];
+    // Satu orang hanya punya satu balon
+    const free = talk.find((b2) => b2.who === who) ?? talk.find((b2) => b2.until < time) ?? talk[0];
     Object.assign(free, { who, text, until: time + seconds });
     free.el.textContent = text;
     free.el.dataset.on = "1";
   }
   function chat() {
     for (const t of talk) if (t.who >= 0) {
-      people.headOf(t.who, v).project(camera);
+      const hidden = t.who === PILOT && boards.group.worldToLocal(goalA.copy(plane.position)).z < 1;
+      (t.who === PILOT ? plane.headAt(v) : people.headOf(t.who, v)).project(camera);
       const x = ((v.x + 1) / 2) * width;
       const y = ((1 - v.y) / 2) * height;
-      const off = t.until < time || v.z > 1 || x < 20 || x > width - 20 || y < 70 || y > talkFloor;
+      const off = hidden || t.until < time || v.z > 1 || x < 20 || x > width - 20 || y < 70 || y > talkFloor;
       if (off) { t.el.dataset.on = "0"; if (t.until < time) t.who = -1; continue; }
       t.el.dataset.on = "1";
       const hold = Math.min(width - 24 - t.el.offsetWidth / 2, Math.max(24 + t.el.offsetWidth / 2, x));
@@ -279,6 +307,17 @@ export async function createWorld(setup: Setup) {
     }
     if (time < talkAt || flying || up > 0.3) return;
     const stop = stops.find((s) => key === `stop:${s.n}`);
+    if (key === "me") {
+      // Sapaan pilotnya selalu yang pertama
+      if (greetAt >= 0) return;
+      // Pilotnya dan orang-orang di petak belakang bergantian bicara
+      const crowd = [...people.ofPlot("o2"), ...people.ofPlot("o1"), ...people.ofPlot("o14"), ...people.ofPlot("p13")];
+      const mine = talkTurn % 2 === 0;
+      const list = mine ? setup.me.pilot : setup.me.chatter;
+      speak(mine ? PILOT : crowd[Math.floor(Math.random() * crowd.length)], list[Math.floor(talkTurn++ / 2) % list.length]);
+      talkAt = time + 4 + Math.random() * 2;
+      return;
+    }
     const lines = stop ? stop.chatter : key === "contact" ? setup.next.chatter : key === "hero" ? CROWD : null;
     if (!lines) return;
     talkAt = time + 3.2 + Math.random() * 2;
@@ -296,6 +335,8 @@ export async function createWorld(setup: Setup) {
     }
     if (k === "reveal" || k === "index") return line.getPoint((time * 0.045) % 1, out).setY(13);
     if (k === "contact") { const p = model.plots.get("o14")!; return p.content.localToWorld(out.set(...p.marks.park[0])); }
+    // Mengitari kedua papan: lewat di depannya, lalu menghilang di belakangnya
+    if (k === "me") { const s = time * 0.46; const near = Math.sin(s); return boards.group.localToWorld(out.set(1 + Math.cos(s) * 21, 17 + near * 2.2 + Math.sin(s * 3) * 1.2, near * (near > 0 ? 36 : 8))); }
     if (k === "deck") { const s = time * 0.24; return out.set(Math.cos(s) * 26, 13, -Math.sin(s) * 26); }
     const s = time * 0.2 + 2.2;
     return out.set(Math.cos(s) * (narrow ? 14 : 21), 11.5 + Math.sin(s * 2) * 1.2, -Math.sin(s) * (narrow ? 14 : 17) + 3);
@@ -331,7 +372,7 @@ export async function createWorld(setup: Setup) {
       key = current;
       setup.onSection(key);
       const walking = key.startsWith("stop:");
-      covered = walking || key === "contact" || key === "route" || key === "deck" || (narrow && key === "hero");
+      covered = walking || key === "contact" || key === "route" || key === "me" || key === "deck" || (narrow && key === "hero");
       lowest();
       veil.dataset.on = (key === "index" && !narrow) || key === "about" ? "1" : "0";
       if (walking) talkAt = time + 1.1;
@@ -456,12 +497,12 @@ export async function createWorld(setup: Setup) {
       target.lerpVectors(goalA, goalB, e);
       if (ka.startsWith("stop:") && kb.startsWith("stop:")) target.y += Math.sin(e * Math.PI) * 3;
       parked = smoothstep(weight("contact"), 0.86, 1) * (plane.position.distanceTo(target) < 1.2 ? 1 : 0);
-      plane.update(time, dt, target, parked, -1.22, key === "hero" || key === "contact" ? camera.position : now.at, still ? 30 : 2.6 + parked * 2);
+      plane.update(time, dt, target, parked, -1.22, key === "hero" || key === "me" || key === "contact" ? camera.position : now.at, still ? 30 : 2.6 + parked * 2);
     }
 
     /* Penghuni, benda bergerak, efek */
     people.update(time, dt, plane.position, null);
-    const calm = key === "hero" || key === "about" || flying ? 0.24 : 0.02;
+    const calm = key === "hero" || key === "me" || key === "about" || flying ? 0.24 : 0.02;
     actors.tick(time, dt, (id) => (id === "o14" ? weight("contact") : Math.max(calm, weight(`stop:${id.slice(1)}`))), light.lamp);
     rings.update(time);
     sparks.update(dt, height * ratio * 2.4);
@@ -472,6 +513,13 @@ export async function createWorld(setup: Setup) {
     routeMaterial.uniforms.uTo.value = clamp((u - first) / along13, 0, 1);
     routeMaterial.uniforms.uAlpha.value = (first < 0 ? 0 : smoothstep(u, first - 0.2, first + 0.6) * (1 - smoothstep(u, first + stops.length + 1.4, first + stops.length + 2.2))) * (1 - flyMix) * Math.max(0.8 * Math.sin(e * Math.PI) ** 2, up * 0.9, weight("reveal"), weight("index") * 0.8);
     route.visible = routeMaterial.uniforms.uAlpha.value > 0.01;
+
+    const mine = weight("me") * (1 - up) * (1 - flyMix) * (1 - intro);
+    if (mine > 0.001 || intro < 0.02) boards.fetchAll();
+    boards.update(dt, mine, light.lamp);
+    // Sapaan pertama: ia sedang menoleh ke samping, lalu papannya berputar dan ia melihat ke pengunjung
+    if (greetAt === 0 && key === "me" && boards.standing) greetAt = time + 1.5;
+    if (greetAt > 0 && time > greetAt) { greetAt = -1; if (!still) turnBoard(); speak(PILOT, setup.me.pilot[0]); talkTurn = 1; talkAt = time + 5; }
 
     const w = weight("deck") * (1 - up) * (1 - flyMix) * (1 - intro);
     deck.update(time, dt, camera, w, aspect, !narrow, narrow ? cardRoom : [0.45, 0.17, 0.93, 0.8], now.sx, now.sy, pointer.inside ? pointer.sx : Math.sin(time * 0.6) * 0.5, pointer.inside ? pointer.sy : Math.cos(time * 0.5) * 0.4);
@@ -540,7 +588,9 @@ export async function createWorld(setup: Setup) {
     const [x, y] = [((pointer.x + 1) / 2) * innerWidth, ((pointer.y + 1) / 2) * innerHeight];
     const card = ready && key === "deck" && deck.hit(x / width, y / height);
     under = ready && key !== "deck" && key !== "about" ? (pick(x, y)?.id ?? null) : null;
-    const want = card || under ? "pointer" : "";
+    const board = ready && key === "me" && boards.hit(ray);
+    if (board) under = null;
+    const want = card || under || board ? "pointer" : "";
     if (want !== cursor) document.body.style.cursor = cursor = want;
   }
   function ground(x: number, y: number, h: number, out: Vector3) {
@@ -552,6 +602,9 @@ export async function createWorld(setup: Setup) {
   function tap(x: number, y: number) {
     if (key === "deck" && deck.hit(x / width, y / height)) { deck.spin(); setup.onOpenCard(deck.index); return; }
     const hit = pick(x, y);
+    const board = key === "me" && boards.hit(ray);
+    if (board === "photo") { greetAt = -1; turnBoard(); return; }
+    if (board === "film") { setup.onFilm(boards.toggle()); return; }
     if (!hit) return;
     const n = hit.id.startsWith("p") ? +hit.id.slice(1) : 0;
     if (key === "reveal" || key === "index") {
@@ -568,6 +621,10 @@ export async function createWorld(setup: Setup) {
     else people.jump(hit.id);
     const ids = people.ofPlot(hit.id);
     if (ids.length) speak(ids[Math.floor(Math.random() * ids.length)], n ? (stops.find((s) => s.n === n)?.chatter[0] ?? CROWD[1]) : CROWD[talkTurn++ % CROWD.length], 2.6);
+  }
+  function turnBoard() {
+    boards.turn();
+    setup.onSide(boards.side);
   }
   function poke(n: number) {
     tiles.wave(model.plots.get(tileOf(n))!.x, model.plots.get(tileOf(n))!.z, 0.35);
@@ -644,6 +701,7 @@ export async function createWorld(setup: Setup) {
       resize();
       planeGoal("hero", target);
       plane.settle(target);
+      setup.onFilm(boards.paused);
       if (!running) { running = true; clock.update(); loop(); }
     },
     stop() { running = false; },
@@ -652,6 +710,9 @@ export async function createWorld(setup: Setup) {
     above(on: boolean) { wantUp = on ? 1 : 0; },
     hover(n: number | null) { hover = n; },
     poke,
+    /** Memutar papan foto ke sisi berikutnya, dan menghentikan atau menjalankan videonya. */
+    turn() { greetAt = -1; turnBoard(); },
+    film() { setup.onFilm(boards.toggle()); },
     card(i: number) { deck.go(i); setup.onCard(deck.index); },
     wave() { tiles.wave(now.at.x, now.at.z, 1.4); },
     flip() { tiles.flipAll(flipped ? 0 : 1); flipped = !flipped; },
@@ -699,6 +760,7 @@ export async function createWorld(setup: Setup) {
       if (!flipped) tiles.set(0);
       tiles.settle();
       deck.settle();
+      boards.settle(key === "me" ? 1 : 0);
       planeGoal(key, target);
       plane.settle(target, plane.yaw);
       up = wantUp;

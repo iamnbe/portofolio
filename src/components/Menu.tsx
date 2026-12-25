@@ -57,10 +57,11 @@ export function Menu() {
       {
         name: "Go to",
         items: [
+          { icon: "person", text: "About me", find: "nathan profile photo portrait video cv who", run: go("me") },
           { icon: "card", text: "Projects", run: go("deck") },
           { icon: "plane", text: "Experience route", run: go("route") },
           { icon: "list", text: "Every place, on one page", run: go("index") },
-          { icon: "person", text: "Skills", run: go("about") },
+          { icon: "grid", text: "Skills", run: go("about") },
           { icon: "chat", text: "Contact", run: go("contact") },
         ],
       },
