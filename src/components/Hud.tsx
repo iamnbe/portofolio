@@ -65,7 +65,7 @@ function Above() {
       onKeyUp={() => hold(false)}
       onBlur={() => above && hold(false)}
     >
-      <Icon name="up" />
+      <Icon name="eye" />
       <span>Hold to look from above</span>
     </button>
   );

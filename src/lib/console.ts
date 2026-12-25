@@ -1,5 +1,6 @@
 import { places } from "@/content/site";
-import { endFlight, goTo, setSun, startFlight } from "./go";
+import { endFlight, setSun, startFlight } from "./go";
+import { goTo } from "./scroll";
 import type { World } from "./world/engine";
 
 /** Sapaan untuk yang membuka DevTools. Perintahnya sungguh berfungsi. */

@@ -32,6 +32,7 @@ Selama masih kosong, situs menampilkan tempat kosong yang rapi.
 
 ## Rahasia dan hint
 
+- Panah kecil di kanan bawah berpindah satu bagian ke atas atau ke bawah, jadi halamannya tidak perlu digulir.
 - Tiap petak punya satu rahasia. Ketuk papannya. Petunjuknya ada di bawah teks dan di ucapan orang-orang kecil.
 - Logo kiri atas terisi saat petaknya dilewati, dan berwarna saat rahasianya ditemukan. Kalau ketiga belasnya ketemu, pesan WhatsApp-nya berubah.
 - Matahari di atas bisa digeser. Awalnya papan mengikuti jam pengunjung.
@@ -49,6 +50,7 @@ Selama masih kosong, situs menampilkan tempat kosong yang rapi.
 | Warna langit dan cahaya per jam | `src/lib/world/light.ts` |
 | Kartu proyek | `src/lib/world/deck.ts` |
 | Mode terbang | `src/lib/world/flight.ts` |
+| Tombol panah dan luncurannya | `src/components/Arrows.tsx` dan `src/lib/scroll.ts` |
 | Tampilan halaman | `src/app/globals.css` dan `src/components/` |
 
 ## Mengubah modelnya

@@ -335,6 +335,7 @@ html:not([data-home]) .loader {
 .button,
 .square,
 .above,
+.arrows,
 .menu-button,
 .sun {
   border-radius: 13px;
@@ -370,6 +371,10 @@ html:not([data-home]) .loader {
   }
   .button.solid:hover {
     background: var(--accent);
+  }
+  .arrows button:not([aria-disabled="true"]):hover {
+    background: var(--ink);
+    color: var(--on-ink);
   }
 }
 .square {
@@ -518,10 +523,59 @@ html:not([data-home]) .home-name {
     text-underline-offset: 5px;
   }
 }
-.above {
+/* Pindah satu bagian tanpa menggulir. Di paling atas hanya panah turunnya yang tampil. */
+.arrows {
   position: fixed;
   z-index: 9;
   right: var(--gutter);
+  bottom: max(26px, env(safe-area-inset-bottom));
+  display: grid;
+  overflow: hidden;
+  /* Lebih pekat dari tombol lain, karena sering berada tepat di atas papan yang ramai */
+  background: color-mix(in srgb, var(--sheet) 86%, transparent);
+  transition: opacity 0.6s, background-color 0.5s;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    touch-action: manipulation;
+    transition: height 0.35s var(--ease), opacity 0.3s, background-color 0.3s, color 0.3s;
+  }
+  button:focus-visible {
+    outline-offset: -4px;
+    border-radius: 12px;
+  }
+  svg {
+    transition: translate 0.25s var(--ease), opacity 0.3s;
+  }
+  button:active svg {
+    translate: 0 4px;
+  }
+  button:first-child:active svg {
+    translate: 0 -4px;
+  }
+  [aria-disabled="true"] {
+    cursor: default;
+  }
+  [aria-disabled="true"] svg {
+    opacity: 0.3;
+  }
+  &[data-first] button:first-child {
+    height: 0;
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+[data-home]:not([data-open], [data-stage="off"]) .arrows {
+  opacity: 0;
+  pointer-events: none;
+}
+.above {
+  position: fixed;
+  z-index: 9;
+  right: calc(var(--gutter) + 54px);
   bottom: max(26px, env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
@@ -786,7 +840,7 @@ html:not([data-home]) .home-name {
 
 .index {
   position: relative;
-  padding: 38vh var(--gutter) 14vh;
+  padding: 38vh calc(var(--gutter) + 58px) 14vh var(--gutter);
 }
 .index-body,
 .about-body {
@@ -883,6 +937,7 @@ html:not([data-home]) .home-name {
 .about-body {
   max-width: 1500px;
   margin: 0 auto;
+  padding-right: 58px;
 }
 .skills {
   display: grid;
@@ -1656,8 +1711,28 @@ main {
     width: 34px;
     height: 34px;
   }
-  .deck-nav {
-    justify-content: space-between;
+  .arrows {
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+
+    button {
+      width: 42px;
+      height: 42px;
+    }
+  }
+  /* Tempat untuk tombol panah di sudut kanan bawah */
+  .hint,
+  .hint-line,
+  .stop .row,
+  .route .lead,
+  .reveal .lead,
+  .contact .foot,
+  .places button,
+  .skills dd {
+    padding-right: 42px;
+  }
+  .about-body {
+    padding-right: 0;
   }
   .org {
     font-size: clamp(1.18rem, 2.5svh, 1.32rem);
@@ -1667,6 +1742,7 @@ main {
     line-height: 1.26;
   }
   .above {
+    right: var(--gutter);
     bottom: auto;
     top: max(74px, calc(env(safe-area-inset-top) + 66px));
     width: 50px;
@@ -1893,12 +1969,36 @@ main {
     display: none;
   }
 }
+@media (max-aspect-ratio: 43/50) and (max-width: 380px) {
+  .button {
+    padding-inline: 14px;
+  }
+}
+@media (max-aspect-ratio: 43/50) and (max-width: 370px) {
+  .row {
+    gap: 8px;
+  }
+  .button {
+    padding-inline: 12px;
+    font-size: 1.08rem;
+  }
+}
 /* HP yang sangat pendek, misalnya iPhone SE */
 @media (max-aspect-ratio: 43/50) and (max-height: 640px) {
   .stop .hint,
   .hint-line,
   .contact .foot {
     display: none;
+  }
+  .hero-copy .row {
+    padding-right: 42px;
+  }
+  .arrows {
+    bottom: max(8px, env(safe-area-inset-bottom));
+
+    button {
+      height: 36px;
+    }
   }
 }
 

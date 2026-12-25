@@ -1,4 +1,5 @@
 import { CatmullRomCurve3, DirectionalLight, DoubleSide, MathUtils, Mesh, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, Timer, TubeGeometry, Vector2, Vector3, WebGLRenderer } from "three";
+import { SPAN } from "../bits";
 import { makeActors } from "./actors";
 import { makeAircraft } from "./aircraft";
 import { type CardInfo, makeDeck } from "./deck";
@@ -317,7 +318,7 @@ export async function createWorld(setup: Setup) {
     if (scroll !== scrollY) pointer.moved = pointer.inside;
     scroll += (scrollY - scroll) * smooth(9, dt);
     if (Math.abs(scroll - scrollY) < 0.4) scroll = scrollY;
-    u = along(slots, scroll + vh * 0.5, vh * 0.46);
+    u = along(slots, scroll + vh * 0.5, vh * SPAN);
     const i = Math.floor(u);
     const j = Math.min(slots.length - 1, i + 1);
     const f = u - i;

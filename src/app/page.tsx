@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Arrows } from "@/components/Arrows";
 import { ContactLinks } from "@/components/ContactLinks";
 import { DeckPanel } from "@/components/DeckPanel";
 import { FlyButton } from "@/components/FlyButton";
@@ -37,7 +38,7 @@ export default function Home() {
         <div className="panel">
           <h2 id="route-title">The plot so far</h2>
           <p className="lead">
-            Thirteen places since 2022, newest first: the job I have now, an internship, part-time work, and campus events.<span className="alive"> Keep scrolling and the plane takes you there.</span>
+            Thirteen places since 2022, newest first: the job I have now, an internship, part-time work, and campus events.<span className="alive"> Keep scrolling, or use the arrows, and the plane takes you there.</span>
           </p>
           <p className="lead alive">Every place hides one secret. The small people know most of them.</p>
         </div>
@@ -92,6 +93,7 @@ export default function Home() {
         </div>
         <Image className="still" src="/places/14.webp" alt="" width={900} height={760} sizes="(max-width: 860px) 100vw, 54vw" />
       </Part>
+      <Arrows />
       <Parts />
     </main>
   );

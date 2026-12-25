@@ -47,7 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <PostcardSheet />
         <Menu />
         <noscript>
-          <style>{".loader{display:none}.panel,.hero h1,.hero-copy,.index-body,.about-body{opacity:1!important;filter:none!important}"}</style>
+          <style>{".loader,.arrows{display:none}.panel,.hero h1,.hero-copy,.index-body,.about-body{opacity:1!important;filter:none!important}"}</style>
         </noscript>
       </body>
     </html>

@@ -17,3 +17,8 @@ export const anchor = (part: string) => ({ hero: "top", deck: "projects" })[part
 export const listed = (items: string[]) => new Intl.ListFormat("en").format(items);
 export const placeOf = (n: number) => places.find((p) => p.n === n)!;
 export const TOTAL = places.length;
+/**
+ * Jarak dari batas dua bagian tempat kameranya mulai berpindah, sebagai pecahan tinggi layar.
+ * Dipakai mesin 3D dan tombol panah, supaya keduanya sepakat kapan pandangannya diam.
+ */
+export const SPAN = 0.46;

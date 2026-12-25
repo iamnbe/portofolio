@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { anchor } from "@/lib/bits";
-import { goTo } from "@/lib/go";
+import { goTo } from "@/lib/scroll";
 import { set } from "@/lib/store";
 
 type Props = { to: string; className?: string; children: ReactNode; label?: string };

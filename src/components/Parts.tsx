@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { goTo } from "@/lib/go";
+import { goTo } from "@/lib/scroll";
 import { useStore } from "@/lib/store";
 import { world } from "@/lib/world/current";
 

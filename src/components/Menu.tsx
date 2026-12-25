@@ -6,7 +6,8 @@ import { Icon, type IconName } from "@/components/Icons";
 import { Sheet } from "@/components/Sheet";
 import { contact, places, projects } from "@/content/site";
 import { anchor } from "@/lib/bits";
-import { goTo, setSun, startFlight } from "@/lib/go";
+import { setSun, startFlight } from "@/lib/go";
+import { goTo } from "@/lib/scroll";
 import { get, set, useStore } from "@/lib/store";
 import { world } from "@/lib/world/current";
 
